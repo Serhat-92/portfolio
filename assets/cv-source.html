@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yusuf Serhat Tümtürk — CV</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 16mm 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 400 10pt/1.5 Inter, sans-serif; color: #1c1c21; }
+  h1 { margin: 0; font: 700 26pt/1.05 Cinzel, serif; letter-spacing: .02em; }
+  .role { margin: 4px 0 8px; font: 500 11pt Inter; color: #8B0000; }
+  .contact { font: 400 8.5pt/1.6 "JetBrains Mono", monospace; color: #52525b; }
+  .contact a { color: inherit; text-decoration: none; }
+  hr { border: 0; border-top: 2px solid #8B0000; margin: 12px 0 4px; width: 48px; }
+  h2 { margin: 16px 0 6px; font: 600 11pt Cinzel, serif; letter-spacing: .08em; color: #111; border-bottom: 1px solid #e4e4e7; padding-bottom: 3px; }
+  p { margin: 0 0 6px; }
+  .item { margin-bottom: 9px; break-inside: avoid; }
+  .item b { font-weight: 600; }
+  .meta { font: 400 8.5pt "JetBrains Mono", monospace; color: #71717a; }
+  ul { margin: 3px 0 0; padding-left: 16px; } li { margin-bottom: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+  .cert { display: flex; justify-content: space-between; gap: 10px; font-size: 9.3pt; padding: 2px 0; }
+  .cert span:last-child { font: 400 8.3pt "JetBrains Mono", monospace; color: #71717a; white-space: nowrap; }
+  .skills div { margin-bottom: 3px; } .skills b { display: inline-block; width: 90px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>Yusuf Serhat Tümtürk</h1>
+  <div class="role">Cybersecurity Specialist &amp; Security Researcher</div>
+  <div class="contact">
+    Ankara, Türkiye · <a href="mailto:2025481015@cumhuriyet.edu.tr">2025481015@cumhuriyet.edu.tr</a><br>
+    github.com/Serhat-92 · linkedin.com/in/yusuf-serhat-tümtürk-74a562378 · serhat-92.github.io/portfolio
+  </div>
+  <hr>
+
+  <h2>Profile</h2>
+  <p>Cybersecurity practitioner focused on purple teaming. I reproduce MITRE ATT&amp;CK techniques end to end in isolated labs, build the detections that catch them, and measure how well those detections work — attack → detect → measure → harden.</p>
+
+  <h2>Projects</h2>
+  <div class="item">
+    <b>T1548.001 Purple Lab — Setuid/Setgid Abuse</b> <span class="meta">· Bash, Go, Python, auditd, Sigma · github.com/Serhat-92/T1548.001-purple-lab</span>
+    <ul>
+      <li>Built a vulnerable setuid binary and exploited it the GTFOBins way (uid=1000 → euid=0).</li>
+      <li>Wrote auditd + Sigma detections for setuid via <i>fchmodat</i> and EUID≠UID execution; measured precision/recall/F1 on labelled events.</li>
+      <li>Developed a Go scanner that ranks setuid/setgid binaries by GTFOBins risk and a Python HTML reporter.</li>
+    </ul>
+  </div>
+  <div class="item">
+    <b>T1595 Purple Lab — Active Scanning</b> <span class="meta">· Python, pytest · github.com/Serhat-92/t1595-purple-lab</span>
+    <ul>
+      <li>Red-team scanners for T1595.001 (port/banner), T1595.002 (banner→CVE + probes) and T1595.003 (wordlist).</li>
+      <li>Blue-team detector over honeypot flow logs: sliding-window port/path detection and signature matching (Log4Shell, SQLi, traversal, Shellshock).</li>
+      <li>17 unit tests; single-command orchestrated demo; input-agnostic rules engine.</li>
+    </ul>
+  </div>
+
+  <h2>Certificates</h2>
+  <div class="cert"><span><b>Introduction to Cybersecurity</b> — Cisco Networking Academy</span><span>Nov 2026</span></div>
+  <div class="cert"><span><b>Web Uygulama Güvenliği</b> (Web Application Security) — Siber Kulüpler Birliği</span><span>Aug 2026</span></div>
+  <div class="cert"><span><b>Siber Güvenlik ve Dijital Farkındalık Eğitimi</b> — SCÜ Şarkışla BSK Kulübü</span><span>Apr 2026</span></div>
+  <div class="cert"><span><b>Siber Güvenliğe Giriş</b> — Turkcell Geleceği Yazanlar</span><span>Apr 2026</span></div>
+  <div class="cert"><span><b>Offensive Security Haftası</b> &amp; <b>Sınavı</b> — Siber Kulüpler Birliği</span><span>Mar 2026</span></div>
+  <div class="cert"><span><b>Etik Hacker Olma Kursu</b> (30.5 h) — Udemy</span><span>Mar 2026</span></div>
+  <div class="cert"><span><b>Kariyer Buluşmaları</b> — Sektör Kampüste (Sanayi ve Teknoloji Bakanlığı &amp; YÖK)</span><span>Dec 2026</span></div>
+
+  <h2>Platforms</h2>
+  <div class="cert"><span><b>Hack The Box</b> — @Rufu92 · Level 8 · Beginner · 1,800 XP</span><span>Dec 2026</span></div>
+  <div class="cert"><span><b>TryHackMe</b> — @SERHAT · Bronze league · Top 80%</span><span>Dec 2026</span></div>
+
+  <h2>Skills</h2>
+  <div class="skills">
+    <div><b>Frameworks</b> MITRE ATT&amp;CK, Sigma, GTFOBins</div>
+    <div><b>Offensive</b> Kali Linux, Nmap, Linux privilege escalation, web application security</div>
+    <div><b>Defensive</b> auditd, log analysis, honeypots, detection rule testing</div>
+    <div><b>Languages</b> Python, Go, Bash</div>
+  </div>
+</body>
+</html>

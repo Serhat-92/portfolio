@@ -1,4 +1,4 @@
-# Serhat — Cybersecurity Portfolio
+# Yusuf Serhat Tümtürk — Cybersecurity Portfolio
 
 Neo-Gothic / dark-luxury portfolio with a **Visual mode** (scrollytelling, fog particles) and a **Terminal mode** (fast CV).
 Static HTML/CSS/JS — no build step, deploys directly on GitHub Pages.
@@ -7,7 +7,7 @@ Static HTML/CSS/JS — no build step, deploys directly on GitHub Pages.
 All content lives in `assets/js/data.js` (name, email, stats, certs, projects, write-ups, PGP key).
 
 - Portrait: put `assets/img/portrait.jpg` and replace the placeholder `<svg>` in `index.html`.
-- CV: replace `assets/cv.pdf`.
+- CV: edit `assets/cv-source.html`, then regenerate `assets/cv.pdf` (e.g. `google-chrome --headless --print-to-pdf=assets/cv.pdf assets/cv-source.html`).
 
 ## Run locally
 ```bash

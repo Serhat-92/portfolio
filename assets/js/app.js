@@ -55,99 +55,93 @@
       ta.remove(); return ok;
     }
   }
-  const copyPGP = async () => toast((await copy(S.pgp.key)) ? "PGP public key copied to clipboard" : "Copy failed — select the key manually", false);
-  const downloadCV = () => { const a = Object.assign(document.createElement("a"), { href: S.cv, download: "Serhat-CV.pdf" }); document.body.appendChild(a); a.click(); a.remove(); toast("Downloading CV…"); };
+  const copyPGP = async () => {
+    if (!S.pgp) return toast("No PGP key published yet — email me instead", true);
+    toast((await copy(S.pgp.key)) ? "PGP public key copied to clipboard" : "Copy failed — select the key manually", false);
+  };
+  const downloadCV = () => { const a = Object.assign(document.createElement("a"), { href: S.cv, download: "Yusuf-Serhat-Tumturk-CV.pdf" }); document.body.appendChild(a); a.click(); a.remove(); toast("Downloading CV…"); };
 
   /* ---------------- Render content ---------------- */
+  function statCard({ icon, brand, live, liveId, big, bigId, label, rows, progress, progressLabel, extra = "", url, user }, d) {
+    return `
+      <article class="card stat reveal" style="--d:${d}s">
+        <div class="stat__top"><span class="stat__brand">${icon} ${brand}</span><span class="stat__live"${liveId ? ` id="${liveId}"` : ""}>${live}</span></div>
+        <div class="stat__big"${bigId ? ` id="${bigId}"` : ""}>${esc(big)}</div>
+        <div class="stat__label">${esc(label)}</div>
+        <dl class="stat__rows">${rows.map(([k, v, id]) => `<div><dt>${esc(k)}</dt><dd${id ? ` id="${id}"` : ""}>${esc(v)}</dd></div>`).join("")}</dl>
+        ${progress != null ? `<div class="stat__bar"><i data-w="${progress}"></i></div><div class="stat__label">${esc(progressLabel || "")}</div>` : ""}
+        ${extra}
+        <a class="stat__link" href="${esc(url)}" target="_blank" rel="noopener">${user ? "@" + esc(user) : "view profile"} ${ICON.ext}</a>
+      </article>`;
+  }
   function renderStats() {
     const { tryhackme: t, hackthebox: h, github: g } = S.stats;
-    const contrib = Array.from({ length: 26 * 7 }, (_, i) => {
-      const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
-      return `<i data-l="${r > .85 ? 4 : r > .65 ? 3 : r > .45 ? 2 : r > .25 ? 1 : 0}"></i>`;
-    }).join("");
-    $("#statsGrid").innerHTML = `
-      <article class="card stat reveal">
-        <div class="stat__top"><span class="stat__brand">${ICON.thm} TryHackMe</span><span class="stat__live">PLACEHOLDER</span></div>
-        <div class="stat__big" data-count="${t.rooms}">0</div>
-        <div class="stat__label">rooms completed · ${esc(t.rank)}</div>
-        <dl class="stat__rows">
-          <div><dt>level</dt><dd>${esc(t.level)}</dd></div>
-          <div><dt>badges</dt><dd>${t.badges}</dd></div>
-          <div><dt>streak</dt><dd>${t.streak} days</dd></div>
-          <div><dt>rank</dt><dd>${esc(t.rank)}</dd></div>
-        </dl>
-        <div class="stat__bar"><i data-w="${t.progress}"></i></div>
-        <a class="stat__link" href="${esc(t.url)}" target="_blank" rel="noopener">view profile ${ICON.ext}</a>
-      </article>
-      <article class="card stat reveal" style="--d:.1s">
-        <div class="stat__top"><span class="stat__brand">${ICON.htb} Hack The Box</span><span class="stat__live">PLACEHOLDER</span></div>
-        <div class="stat__big" data-count="${h.owned}">0</div>
-        <div class="stat__label">machines owned · ${esc(h.rank)}</div>
-        <dl class="stat__rows">
-          <div><dt>root flags</dt><dd>${h.rootFlags}</dd></div>
-          <div><dt>user flags</dt><dd>${h.userFlags}</dd></div>
-          <div><dt>global rank</dt><dd>${esc(h.global)}</dd></div>
-          <div><dt>tier</dt><dd>${esc(h.rank)}</dd></div>
-        </dl>
-        <div class="stat__bar"><i data-w="${h.progress}"></i></div>
-        <a class="stat__link" href="${esc(h.url)}" target="_blank" rel="noopener">view profile ${ICON.ext}</a>
-      </article>
-      <article class="card stat reveal" style="--d:.2s">
-        <div class="stat__top"><span class="stat__brand">${ICON.gh} GitHub</span><span class="stat__live" id="ghLive">CACHED</span></div>
-        <div class="stat__big" data-count="${g.contributions}">0</div>
-        <div class="stat__label">contributions this year</div>
-        <dl class="stat__rows">
-          <div><dt>public repos</dt><dd id="ghRepos">${g.repos}</dd></div>
-          <div><dt>followers</dt><dd id="ghFollowers">${g.followers}</dd></div>
-        </dl>
-        <div class="contrib" aria-hidden="true">${contrib}</div>
-        <a class="stat__link" href="${esc(g.url)}" target="_blank" rel="noopener">view profile ${ICON.ext}</a>
-      </article>`;
+    $("#statsGrid").innerHTML =
+      statCard({ icon: ICON.thm, brand: "TryHackMe", live: "DEC 2026", big: t.big, label: t.bigLabel, rows: t.rows, url: t.url, user: t.user }, 0) +
+      statCard({ icon: ICON.htb, brand: "Hack The Box", live: "DEC 2026", big: h.big, label: h.bigLabel, rows: h.rows, progress: h.progress, progressLabel: h.progressLabel, url: h.url, user: h.user }, .1) +
+      statCard({ icon: ICON.gh, brand: "GitHub", live: "CACHED", liveId: "ghLive", big: String(g.repos || "—"), bigId: "ghRepos", label: "public repositories",
+        rows: [["followers", String(g.followers || "—"), "ghFollowers"], ["focus", "Purple-team labs"]],
+        extra: `<ul class="repo-list" id="ghRecent"></ul>`, url: g.url, user: S.githubUser }, .2);
 
     $("#certsGrid").innerHTML = S.certs.map((c, i) => `
-      <article class="card cert reveal" style="--d:${i * .08}s">
+      <article class="card cert reveal" style="--d:${(i % 4) * .08}s">
         <div class="cert__badge"><span>${esc(c.code)}</span></div>
         <h4>${esc(c.name)}</h4>
-        <div class="cert__meta">${esc(c.issuer)} · ${esc(c.year)}<br>ID: ${esc(c.id)}</div>
-        <span class="cert__status ${c.status === "verified" ? "ok" : "wip"}">${c.status === "verified" ? "● VERIFIED" : "◐ IN PROGRESS"}</span>
-        ${c.status === "verified" ? `<a class="stat__link" href="${esc(c.verify)}" target="_blank" rel="noopener">verify credential ${ICON.ext}</a>` : ""}
+        ${c.en ? `<div class="cert__en">${esc(c.en)}</div>` : ""}
+        <div class="cert__meta">${esc(c.issuer)}<br>${esc(c.date)} · ${esc(c.id)}</div>
+        <a class="stat__link" href="${esc(c.verify)}" target="_blank" rel="noopener">verify credential ${ICON.ext}</a>
       </article>`).join("");
   }
 
   async function fetchGitHub() {
     try {
-      const r = await fetch(`https://api.github.com/users/${encodeURIComponent(S.githubUser)}`);
-      if (!r.ok) return;
-      const d = await r.json();
-      S.stats.github.repos = d.public_repos;
-      S.stats.github.followers = d.followers;
-      $("#ghRepos").textContent = d.public_repos;
-      $("#ghFollowers").textContent = d.followers;
-      const live = $("#ghLive"); live.textContent = "LIVE"; live.classList.add("is-live");
-    } catch { /* offline / rate-limited: keep placeholder */ }
+      const u = encodeURIComponent(S.githubUser);
+      const [ur, rr] = await Promise.all([
+        fetch(`https://api.github.com/users/${u}`),
+        fetch(`https://api.github.com/users/${u}/repos?sort=pushed&per_page=6`),
+      ]);
+      if (ur.ok) {
+        const d = await ur.json();
+        S.stats.github.repos = d.public_repos; S.stats.github.followers = d.followers;
+        $("#ghRepos").textContent = d.public_repos; $("#ghFollowers").textContent = d.followers;
+        const live = $("#ghLive"); live.textContent = "LIVE"; live.classList.add("is-live");
+      }
+      if (rr.ok) {
+        const repos = (await rr.json()).filter((r) => !r.fork).slice(0, 3);
+        $("#ghRecent").innerHTML = repos.map((r) => `<li><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name)}</a><span>${esc(r.language || "")}</span></li>`).join("");
+      }
+    } catch { /* offline / rate-limited: keep cached values */ }
   }
 
-  const typeLabel = { tool: "Security Tool", disclosure: "Disclosure", writeup: "CTF Write-Up" };
+  const typeLabel = { lab: "Purple Team Lab", tool: "Security Tool", disclosure: "Disclosure", writeup: "CTF Write-Up" };
+  const typePlural = { lab: "Purple Team Labs", tool: "Tools", disclosure: "Disclosures", writeup: "CTF Write-Ups" };
   function renderProjects() {
+    const types = [...new Set(S.projects.map((p) => p.type))];
+    $("#filters").innerHTML = `<button class="filter is-active" data-filter="all" role="tab" aria-selected="true">All</button>` +
+      (types.length > 1 ? types.map((t) => `<button class="filter" data-filter="${t}" role="tab" aria-selected="false">${typePlural[t] || t}</button>`).join("") : "");
+    $("#filters").hidden = types.length < 2;
     $("#projectsGrid").innerHTML = S.projects.map((p, i) => {
-      const isW = p.type === "writeup";
-      const action = isW
-        ? `<button class="project__open" data-read="${esc(p.id)}">read write-up ${ICON.arrow}</button>`
-        : `<a class="project__open" href="${esc(p.url)}" ${p.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>${p.type === "tool" ? "source" : "advisory"} ${ICON.arrow}</a>`;
-      const left = p.severity ? `<span class="sev sev--${p.severity}">${p.severity.toUpperCase()}</span>` : `<span>${esc(p.meta)}</span>`;
+      const read = p.body ? `<button class="project__open" data-read="${esc(p.id)}">${p.type === "writeup" ? "read write-up" : "case study"} ${ICON.arrow}</button>` : "";
+      const src = p.url && p.url !== "#" ? `<a class="project__open" href="${esc(p.url)}" target="_blank" rel="noopener">source ${ICON.ext}</a>` : "";
+      const left = p.severity ? `<span class="sev sev--${p.severity}">${p.severity.toUpperCase()}</span>` : `<span>${esc(p.meta || "")}</span>`;
       return `
       <article class="card project reveal" data-type="${p.type}" style="--d:${(i % 3) * .08}s">
-        <span class="project__type">${ICON[p.type]} ${typeLabel[p.type]}</span>
+        <span class="project__type">${ICON[p.type] || ICON.tool} ${typeLabel[p.type] || p.type}</span>
         <h3>${esc(p.title)}</h3>
         <p>${esc(p.summary)}</p>
         <ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-        <div class="project__foot">${left}${action}</div>
+        <div class="project__foot">${left}<span class="project__actions">${read}${src}</span></div>
       </article>`;
     }).join("");
   }
 
   function renderContact() {
-    $("#pgpFp").textContent = S.pgp.fingerprint;
+    if (S.pgp) $("#pgpFp").textContent = S.pgp.fingerprint;
+    else {
+      $$("[data-action='copy-pgp']").forEach((b) => (b.hidden = true));
+      $("#pgpFp").parentElement.hidden = true;
+      $(".contact__lede").textContent = "Open to collaboration, internships and security research conversations — reach out directly.";
+    }
     const m = $("#mailLink"); m.textContent = S.email; m.href = `mailto:${S.email}`;
     $("#socials").innerHTML = S.socials.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join("");
     $("#year").textContent = new Date().getFullYear();
@@ -355,14 +349,14 @@
     const cmds = {
       help() {
         L('<span class="t-h">AVAILABLE COMMANDS</span>');
-        [["whoami", "who I am, in one screen"], ["ls projects", "list tools, disclosures & write-ups"], ["cat <id>", "read a project / write-up"], ["cat certs.log", "certifications"],
-          ["stats", "TryHackMe · HTB · GitHub"], ["skills", "tooling & languages"], ["contact", "how to reach me"], ["pgp", "print & copy PGP public key"], ["cv", "download PDF CV"],
+        [["whoami", "who I am, in one screen"], ["ls projects", "list labs & projects"], ["cat <id>", "read a project case study"], ["cat certs.log", "certifications"],
+          ["stats", "TryHackMe · HTB · GitHub"], ["skills", "tooling & languages"], ["contact", "how to reach me"], ...(S.pgp ? [["pgp", "print & copy PGP public key"]] : []), ["cv", "download PDF CV"],
           ["visual", "return to visual mode"], ["clear", "clear the screen"]]
           .forEach(([c, d]) => L(`  ${cmdBtn(c.replace(" <id>", ""), pad(c, 16))}<span class="t-m">${esc(d)}</span>`));
         L('<span class="t-m">  tip: Tab autocompletes, ↑/↓ browse history.</span>');
       },
       whoami() {
-        L(`<span class="t-h">${esc(S.name.toUpperCase())}</span> <span class="t-m">— ${esc(S.role)}</span>`);
+        L(`<span class="t-h">${esc(S.fullName.toUpperCase())}</span> <span class="t-m">— ${esc(S.role)}</span>`);
         L(`<span class="t-m">location:</span> ${esc(S.location)}`);
         L(`<span class="t-m">focus:</span>    ${S.domains.map(esc).join(" · ")}`);
         L(""); S.bio.forEach((b) => L(esc(b)));
@@ -378,7 +372,7 @@
         if (!a) return L('<span class="t-c">cat: missing operand</span> — try ' + cmdBtn("cat certs.log"));
         if (a === "certs.log") {
           L('<span class="t-m"># certs.log — verified credentials</span>');
-          S.certs.forEach((c) => L(`${c.status === "verified" ? '<span class="t-ok">[ OK ]</span>' : '<span class="t-c">[WIP ]</span>'} ${pad(c.code, 6)} ${esc(c.name)} <span class="t-m">(${esc(c.issuer)}, ${esc(c.year)})</span>${c.status === "verified" ? ` <a href="${esc(c.verify)}" target="_blank" rel="noopener">verify</a>` : ""}`));
+          S.certs.forEach((c) => L(`<span class="t-ok">[ OK ]</span> <span class="t-m">${pad(c.date, 9)}</span> ${esc(c.name)} <span class="t-m">— ${esc(c.issuer)}</span> <a href="${esc(c.verify)}" target="_blank" rel="noopener">verify</a>`));
           return;
         }
         const p = S.projects.find((x) => x.id === a);
@@ -398,20 +392,20 @@
       stats() {
         const { tryhackme: t, hackthebox: h, github: g } = S.stats;
         const bar = (v) => "█".repeat(Math.round(v / 5)).padEnd(20, "░");
-        L(`<span class="t-h">TryHackMe</span>   ${t.rooms} rooms · ${esc(t.rank)} · ${t.badges} badges`);
-        L(`<span class="t-c">${bar(t.progress)}</span> <span class="t-m">${t.progress}%</span>`);
-        L(`<span class="t-h">HackTheBox</span>  ${h.owned} owned · ${esc(h.rank)} · ${esc(h.global)}`);
-        L(`<span class="t-c">${bar(h.progress)}</span> <span class="t-m">${h.progress}%</span>`);
-        L(`<span class="t-h">GitHub</span>      ${g.repos} repos · ${g.followers} followers · ${g.contributions} contributions`);
+        const rows = (r) => r.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(" · ");
+        L(`<span class="t-h">TryHackMe</span>   @${esc(t.user)} · ${esc(t.big)} · ${rows(t.rows)}`);
+        L(`<span class="t-h">HackTheBox</span>  @${esc(h.user)} · ${esc(h.big)} · ${rows(h.rows)}`);
+        L(`<span class="t-c">${bar(h.progress)}</span> <span class="t-m">${esc(h.progressLabel)}</span>`);
+        L(`<span class="t-h">GitHub</span>      @${esc(S.githubUser)} · ${g.repos || "?"} public repos · ${g.followers || "?"} followers`);
       },
       skills() { Object.entries(S.skills).forEach(([k, v]) => L(`<span class="t-m">${pad(k, 11)}</span> ${v.map(esc).join(", ")}`)); },
       contact() {
         L(`<span class="t-m">email:</span> <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>`);
         S.socials.forEach((s) => L(`<span class="t-m">${pad(s.label.toLowerCase() + ":", 11)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`));
-        L(`<span class="t-m">pgp:</span>   ${esc(S.pgp.fingerprint)}  ${cmdBtn("pgp", "[copy key]")}`);
+        if (S.pgp) L(`<span class="t-m">pgp:</span>   ${esc(S.pgp.fingerprint)}  ${cmdBtn("pgp", "[copy key]")}`);
       },
-      pgp() { L(`<span class="t-m">${esc(S.pgp.key)}</span>`); copyPGP(); L('<span class="t-ok">✓ copied to clipboard</span>'); },
-      cv() { downloadCV(); L('<span class="t-ok">✓ downloading Serhat-CV.pdf</span>'); },
+      pgp() { if (!S.pgp) return L('<span class="t-m">no PGP key published yet — use</span> ' + cmdBtn("contact")); L(`<span class="t-m">${esc(S.pgp.key)}</span>`); copyPGP(); L('<span class="t-ok">✓ copied to clipboard</span>'); },
+      cv() { downloadCV(); L('<span class="t-ok">✓ downloading Yusuf-Serhat-Tumturk-CV.pdf</span>'); },
       clear() { out.innerHTML = ""; },
       visual() { setMode("visual"); },
       exit() { setMode("visual"); },
@@ -462,7 +456,7 @@
     });
     $("#termForm").addEventListener("submit", (e) => { e.preventDefault(); run(inp.value); inp.value = ""; });
     out.addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) { run(b.dataset.cmd); if (finePointer) inp.focus(); } });
-    $("#termChips").innerHTML = ["whoami", "ls projects", "cat certs.log", "stats", "skills", "contact", "pgp", "cv", "clear"].map((c) => `<button data-cmd="${c}">${c}</button>`).join("");
+    $("#termChips").innerHTML = ["whoami", "ls projects", "cat certs.log", "stats", "skills", "contact", "cv", "clear"].map((c) => `<button data-cmd="${c}">${c}</button>`).join("");
     $("#termChips").addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) run(b.dataset.cmd); });
     $("#terminal").addEventListener("click", (e) => { if (finePointer && !e.target.closest("a, button, input") && !getSelection().toString()) inp.focus(); });
 
@@ -479,7 +473,7 @@
     function open(id) {
       const p = S.projects.find((x) => x.id === id && x.body); if (!p) return;
       lastFocus = document.activeElement;
-      $("#readerCrumb").textContent = `~/writeups/${p.id}.md`;
+      $("#readerCrumb").textContent = `~/${p.type === "writeup" ? "writeups" : "labs"}/${p.id}.md`;
       content.innerHTML = `
         <h1 id="readerTitle">${esc(p.title)}</h1>
         <div class="reader__meta"><span>${esc(p.date || "")}</span><span>${esc(p.difficulty || "")}</span><span>${esc(p.meta)}</span>${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
@@ -521,8 +515,8 @@
         { g: "Navigate", label: "Live Stats & Certifications", icon: ICON.hash, run: go("stats"), hint: "#stats" },
         { g: "Navigate", label: "Projects & Write-Ups", icon: ICON.hash, run: go("projects"), hint: "#projects" },
         { g: "Navigate", label: "Secure Contact", icon: ICON.hash, run: go("contact"), hint: "#contact" },
-        ...S.projects.filter((p) => p.type === "writeup").map((p) => ({ g: "Write-ups", label: p.title, icon: ICON.writeup, run: () => reader.open(p.id), hint: p.meta })),
-        { g: "Actions", label: "Copy PGP public key", icon: ICON.key, run: copyPGP },
+        ...S.projects.filter((p) => p.body).map((p) => ({ g: "Case studies", label: p.title, icon: ICON.writeup, run: () => reader.open(p.id), hint: p.meta })),
+        ...(S.pgp ? [{ g: "Actions", label: "Copy PGP public key", icon: ICON.key, run: copyPGP }] : []),
         { g: "Actions", label: "Download PDF CV", icon: ICON.down, run: downloadCV },
         { g: "Actions", label: "Copy email address", icon: ICON.mail, run: async () => toast((await copy(S.email)) ? "Email copied" : "Copy failed", false) },
         { g: "Actions", label: mode === "visual" ? "Switch to Terminal mode" : "Switch to Visual mode", icon: mode === "visual" ? ICON.term : ICON.eye, run: () => setMode(mode === "visual" ? "terminal" : "visual") },
