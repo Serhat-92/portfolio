@@ -12,6 +12,26 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
   <link rel="stylesheet" href="assets/css/style.css" />
+  <script>
+    (function () {
+      var lang = "en";
+      try {
+        var q = new URLSearchParams(location.search).get("lang");
+        if (q === "en" || q === "tr") { lang = q; localStorage.setItem("lang", q); }
+        else {
+          var saved = localStorage.getItem("lang");
+          if (saved === "en" || saved === "tr") lang = saved;
+          else if ((navigator.languages || [navigator.language || ""]).some(function (l) { return /^tr\b/i.test(l); })) lang = "tr";
+        }
+      } catch (e) {}
+      window.__LANG = lang;
+      document.documentElement.lang = lang;
+      if (lang !== "en") {
+        document.documentElement.classList.add("i18n-wait");
+        setTimeout(function () { document.documentElement.classList.remove("i18n-wait"); }, 2500);
+      }
+    })();
+  </script>
 </head>
 <body class="mode-visual">
   <!-- Atmosphere: ambient glow (follows cursor), film grain, vignette — all static layers, GPU-cheap -->
@@ -43,16 +63,20 @@
     </a>
 
     <nav class="nav__links" aria-label="Sections">
-      <a href="#about" data-nav><i translate="no">I</i>Doctrine</a>
-      <a href="#stats" data-nav><i translate="no">II</i>Credentials</a>
-      <a href="#projects" data-nav><i translate="no">III</i>Field Logs</a>
-      <a href="#contact" data-nav><i translate="no">IV</i>Channel</a>
+      <a href="#about" data-nav data-i18n="nav.about"><i translate="no">I</i>Doctrine</a>
+      <a href="#stats" data-nav data-i18n="nav.stats"><i translate="no">II</i>Credentials</a>
+      <a href="#projects" data-nav data-i18n="nav.projects"><i translate="no">III</i>Field Logs</a>
+      <a href="#contact" data-nav data-i18n="nav.contact"><i translate="no">IV</i>Channel</a>
     </nav>
 
     <div class="nav__actions">
+      <div class="lang-switch" role="group" aria-label="Language" translate="no">
+        <button class="lang-switch__btn" data-lang="en" aria-pressed="false" title="English">EN</button>
+        <button class="lang-switch__btn" data-lang="tr" aria-pressed="false" title="Türkçe">TR</button>
+      </div>
       <div class="mode-switch" role="group" aria-label="Display mode">
-        <button class="mode-switch__btn is-active" data-mode="visual" aria-pressed="true"><span>Visual</span></button>
-        <button class="mode-switch__btn" data-mode="terminal" aria-pressed="false"><span>Terminal</span></button>
+        <button class="mode-switch__btn is-active" data-mode="visual" aria-pressed="true"><span data-i18n="mode.visual">Visual</span></button>
+        <button class="mode-switch__btn" data-mode="terminal" aria-pressed="false"><span data-i18n="mode.terminal">Terminal</span></button>
       </div>
       <button class="icon-btn kbd-btn" id="paletteBtn" aria-label="Open command palette">
         <kbd><span class="mod-key">Ctrl</span>K</kbd>
@@ -71,9 +95,9 @@
     <section id="hero" class="scene hero">
       <div class="scene__inner hero__grid">
         <div class="hero__meta label">
-          <span class="reveal"><span translate="no">N° 001</span> — Dossier</span>
+          <span class="reveal" data-i18n="hero.dossier"><span translate="no">N° 001</span> — Dossier</span>
           <span class="reveal" style="--d:.08s" translate="no">Ankara, TR · 39.93° N 32.86° E</span>
-          <span class="reveal status" style="--d:.16s"><i class="pulse"></i>Open to opportunities</span>
+          <span class="reveal status" style="--d:.16s" data-i18n="hero.status"><i class="pulse"></i>Open to opportunities</span>
         </div>
 
         <h1 class="hero__name" aria-label="Yusuf Serhat Tümtürk" translate="no">
@@ -83,11 +107,11 @@
         </h1>
 
         <div class="hero__aside">
-          <p class="hero__role" data-words>Cybersecurity Specialist &amp; <em>Security Researcher</em></p>
-          <p class="hero__lede reveal" style="--d:.2s">I break systems in controlled conditions so they don't break in uncontrolled ones — reproducing real ATT&amp;CK techniques, then building the detections that catch them.</p>
+          <p class="hero__role" data-words data-i18n="hero.role">Cybersecurity Specialist &amp; <em>Security Researcher</em></p>
+          <p class="hero__lede reveal" style="--d:.2s" data-i18n="hero.lede">I break systems in controlled conditions so they don't break in uncontrolled ones — reproducing real ATT&amp;CK techniques, then building the detections that catch them.</p>
           <div class="hero__cta reveal" style="--d:.3s">
-            <a href="#projects" class="link-arrow" data-nav><span>Enter the field logs</span><i>→</i></a>
-            <a href="assets/cv.pdf" download class="link-arrow"><span>Download CV</span><i>↓</i></a>
+            <a href="#projects" class="link-arrow" data-nav><span data-i18n="hero.cta1">Enter the field logs</span><i>→</i></a>
+            <a href="assets/cv.pdf" download class="link-arrow"><span data-i18n="hero.cta2">Download CV</span><i>↓</i></a>
           </div>
         </div>
 
@@ -104,16 +128,16 @@
               <path d="M44 400c8-86 50-134 106-134s98 48 106 134Z" fill="#151518" stroke="#33333a" stroke-width=".6"/>
             </svg>
           </div>
-          <figcaption class="label">Fig. 01 — Subject · Ankara</figcaption>
+          <figcaption class="label" data-i18n="hero.fig">Fig. 01 — Subject · Ankara</figcaption>
         </figure>
       </div>
 
       <nav class="hero__index label" aria-label="Contents">
-        <a href="#about" data-nav><i translate="no">I</i> Doctrine</a>
-        <a href="#stats" data-nav><i translate="no">II</i> Credentials</a>
-        <a href="#projects" data-nav><i translate="no">III</i> Field Logs</a>
-        <a href="#contact" data-nav><i translate="no">IV</i> Secure Channel</a>
-        <span class="hero__scroll">Scroll <i></i></span>
+        <a href="#about" data-nav data-i18n="idx.about"><i translate="no">I</i> Doctrine</a>
+        <a href="#stats" data-nav data-i18n="idx.stats"><i translate="no">II</i> Credentials</a>
+        <a href="#projects" data-nav data-i18n="idx.projects"><i translate="no">III</i> Field Logs</a>
+        <a href="#contact" data-nav data-i18n="idx.contact"><i translate="no">IV</i> Secure Channel</a>
+        <span class="hero__scroll" data-i18n="idx.scroll">Scroll <i></i></span>
       </nav>
     </section>
 
@@ -121,22 +145,22 @@
     <section id="about" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal"><span translate="no">I //</span> Doctrine</span>
-          <h2 data-words>Break it in the lab, <em>catch it</em> in the logs.</h2>
+          <span class="section-head__num label reveal" data-i18n="about.num"><span translate="no">I //</span> Doctrine</span>
+          <h2 data-words data-i18n="about.h2">Break it in the lab, <em>catch it</em> in the logs.</h2>
         </header>
 
         <div class="about">
-          <blockquote class="about__quote" data-words>
-            “How can a user gain root without being root — and how would I <em>notice it</em> as a defender?”
-            <cite class="label">— The question behind my first purple-team lab</cite>
+          <blockquote class="about__quote">
+            <span data-words data-i18n="about.quote">“How can a user gain root without being root — and how would I <em>notice it</em> as a defender?”</span>
+            <cite class="label" data-i18n="about.cite">— The question behind my first purple-team lab</cite>
           </blockquote>
           <div class="about__bio">
-            <p class="reveal">I'm <span translate="no">Yusuf Serhat Tümtürk</span>, an Information Systems and Technologies student at Sivas Cumhuriyet University, based in Ankara. I learn by building: I pick a MITRE ATT&amp;CK technique, reproduce it end to end in an isolated lab, then write the detection that catches it — and measure how well it works.</p>
-            <p class="reveal" style="--d:.1s">Attack → detect → measure → harden. My labs mix Bash, Go and Python, with auditd and Sigma on the defensive side, and every one ships with its own write-up, tests and lessons learned. I only practise on authorised labs and training platforms.</p>
+            <p class="reveal" data-i18n="about.p1">I'm <span translate="no">Yusuf Serhat Tümtürk</span>, an Information Systems and Technologies student at Sivas Cumhuriyet University, based in Ankara. I learn by building: I pick a MITRE ATT&amp;CK technique, reproduce it end to end in an isolated lab, then write the detection that catches it — and measure how well it works.</p>
+            <p class="reveal" style="--d:.1s" data-i18n="about.p2">Attack → detect → measure → harden. My labs mix Bash, Go and Python, with auditd and Sigma on the defensive side, and every one ships with its own write-up, tests and lessons learned. I only practise on authorised labs and training platforms.</p>
             <dl class="about__facts reveal" style="--d:.2s">
-              <div><dt class="label">Education</dt><dd>Information Systems &amp; Technologies — <span translate="no">Sivas Cumhuriyet University</span></dd></div>
-              <div><dt class="label">Based in</dt><dd>Ankara, Türkiye</dd></div>
-              <div><dt class="label">Focus</dt><dd>Purple teaming · Detection engineering</dd></div>
+              <div><dt class="label" data-i18n="about.f1t">Education</dt><dd data-i18n="about.f1d">Information Systems &amp; Technologies — <span translate="no">Sivas Cumhuriyet University</span></dd></div>
+              <div><dt class="label" data-i18n="about.f2t">Based in</dt><dd data-i18n="about.f2d">Ankara, Türkiye</dd></div>
+              <div><dt class="label" data-i18n="about.f3t">Focus</dt><dd data-i18n="about.f3d">Purple teaming · Detection engineering</dd></div>
             </dl>
           </div>
         </div>
@@ -144,20 +168,20 @@
         <div class="domains">
           <article class="card domain reveal">
             <span class="label domain__n" translate="no">i.</span>
-            <h3>Offensive <em>Security</em></h3>
-            <p>Reconnaissance, active scanning and Linux privilege escalation — reproduced in isolated labs on Kali Linux. Web application security fundamentals.</p>
+            <h3 data-i18n="dom1.h">Offensive <em>Security</em></h3>
+            <p data-i18n="dom1.p">Reconnaissance, active scanning and Linux privilege escalation — reproduced in isolated labs on Kali Linux. Web application security fundamentals.</p>
             <ul class="tags"><li>Kali Linux</li><li>Nmap</li><li>GTFOBins</li></ul>
           </article>
           <article class="card domain reveal" style="--d:.1s">
             <span class="label domain__n" translate="no">ii.</span>
-            <h3>Detection <em>Engineering</em></h3>
-            <p>Turning attacks into alerts: auditd rules, Sigma signatures, sliding-window and signature-based detectors — measured with precision/recall.</p>
+            <h3 data-i18n="dom2.h">Detection <em>Engineering</em></h3>
+            <p data-i18n="dom2.p">Turning attacks into alerts: auditd rules, Sigma signatures, sliding-window and signature-based detectors — measured with precision/recall.</p>
             <ul class="tags"><li>auditd</li><li>Sigma</li><li>Python</li></ul>
           </article>
           <article class="card domain reveal" style="--d:.2s">
             <span class="label domain__n" translate="no">iii.</span>
-            <h3>Purple <em>Teaming</em></h3>
-            <p>Each lab pairs a red-team tool with a blue-team detector and maps every module to a MITRE ATT&amp;CK technique or sub-technique.</p>
+            <h3 data-i18n="dom3.h">Purple <em>Teaming</em></h3>
+            <p data-i18n="dom3.p">Each lab pairs a red-team tool with a blue-team detector and maps every module to a MITRE ATT&amp;CK technique or sub-technique.</p>
             <ul class="tags"><li>MITRE ATT&amp;CK</li><li>Go</li><li>Bash</li></ul>
           </article>
         </div>
@@ -168,13 +192,13 @@
     <section id="stats" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal"><span translate="no">II //</span> Credentials</span>
-          <h2 data-words>Proof of <em>work</em>, verified.</h2>
+          <span class="section-head__num label reveal" data-i18n="stats.num"><span translate="no">II //</span> Credentials</span>
+          <h2 data-words data-i18n="stats.h2">Proof of <em>work</em>, verified.</h2>
         </header>
 
         <div class="stats" id="statsGrid"><!-- rendered by app.js --></div>
 
-        <h3 class="sub-head label reveal">Verified credentials — <span translate="no">{<span id="certCount">0</span>}</span></h3>
+        <h3 class="sub-head label reveal"><span data-i18n="stats.sub">Verified credentials</span> — <span translate="no">{<span id="certCount">0</span>}</span></h3>
         <div class="certs" id="certsGrid"><!-- rendered by app.js --></div>
       </div>
     </section>
@@ -183,8 +207,8 @@
     <section id="projects" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal"><span translate="no">III //</span> Field Logs</span>
-          <h2 data-words>Labs, write-ups &amp; <em>field notes</em>.</h2>
+          <span class="section-head__num label reveal" data-i18n="proj.num"><span translate="no">III //</span> Field Logs</span>
+          <h2 data-words data-i18n="proj.h2">Labs, write-ups &amp; <em>field notes</em>.</h2>
         </header>
 
         <div class="filters reveal" role="tablist" aria-label="Filter projects" id="filters"></div>
@@ -197,37 +221,37 @@
     <section id="contact" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal"><span translate="no">IV //</span> Secure Channel</span>
-          <h2 data-words>Open a <em>secure channel</em>.</h2>
+          <span class="section-head__num label reveal" data-i18n="contact.num"><span translate="no">IV //</span> Secure Channel</span>
+          <h2 data-words data-i18n="contact.h2">Open a <em>secure channel</em>.</h2>
         </header>
 
         <div class="contact">
           <form class="contact__form reveal" id="contactForm" novalidate>
             <div class="field">
-              <label for="cf-name" class="label">01 — Name</label>
-              <input id="cf-name" name="name" type="text" autocomplete="name" required placeholder="Jane Doe" />
+              <label for="cf-name" class="label" data-i18n="form.name">01 — Name</label>
+              <input id="cf-name" name="name" type="text" autocomplete="name" required placeholder="Jane Doe" data-i18n-ph="form.name" />
             </div>
             <div class="field">
-              <label for="cf-email" class="label">02 — Email</label>
-              <input id="cf-email" name="email" type="email" autocomplete="email" required placeholder="jane@company.com" />
+              <label for="cf-email" class="label" data-i18n="form.email">02 — Email</label>
+              <input id="cf-email" name="email" type="email" autocomplete="email" required placeholder="jane@company.com" data-i18n-ph="form.email" />
             </div>
             <div class="field">
-              <label for="cf-msg" class="label">03 — Message</label>
-              <textarea id="cf-msg" name="message" rows="4" required placeholder="Scope, timeline, or just a hello…"></textarea>
+              <label for="cf-msg" class="label" data-i18n="form.msg">03 — Message</label>
+              <textarea id="cf-msg" name="message" rows="4" required placeholder="Scope, timeline, or just a hello…" data-i18n-ph="form.msg"></textarea>
             </div>
-            <button type="submit" class="btn btn--crimson btn--block"><span>Transmit message</span><i>→</i></button>
+            <button type="submit" class="btn btn--crimson btn--block"><span data-i18n="form.send">Transmit message</span><i>→</i></button>
           </form>
 
           <aside class="contact__side reveal" style="--d:.1s">
-            <p class="contact__lede">Prefer encrypted mail for anything sensitive. My PGP key is one click away.</p>
+            <p class="contact__lede" data-i18n="contact.lede">Prefer encrypted mail for anything sensitive. My PGP key is one click away.</p>
             <div class="contact__actions">
-              <a href="assets/cv.pdf" download class="link-arrow"><span>Download PDF CV</span><i>↓</i></a>
-              <button class="link-arrow" data-action="copy-pgp"><span>Copy PGP public key</span><i>⎘</i></button>
+              <a href="assets/cv.pdf" download class="link-arrow"><span data-i18n="contact.cv">Download PDF CV</span><i>↓</i></a>
+              <button class="link-arrow" data-action="copy-pgp"><span data-i18n="contact.pgp">Copy PGP public key</span><i>⎘</i></button>
             </div>
             <dl class="contact__meta">
-              <div><dt class="label">Fingerprint</dt><dd id="pgpFp"></dd></div>
-              <div><dt class="label">Email</dt><dd><a id="mailLink" href="#"></a></dd></div>
-              <div><dt class="label">Elsewhere</dt><dd class="socials" id="socials"></dd></div>
+              <div><dt class="label" data-i18n="contact.fp">Fingerprint</dt><dd id="pgpFp"></dd></div>
+              <div><dt class="label" data-i18n="contact.email">Email</dt><dd><a id="mailLink" href="#"></a></dd></div>
+              <div><dt class="label" data-i18n="contact.else">Elsewhere</dt><dd class="socials" id="socials"></dd></div>
             </dl>
           </aside>
         </div>
@@ -237,8 +261,8 @@
     <footer class="footer">
       <p class="footer__sign" translate="no">Yusuf Serhat <em>Tümtürk</em></p>
       <div class="footer__row label">
-        <span>© <span id="year"></span> — All systems nominal</span>
-        <span>Press <kbd><span class="mod-key">Ctrl</span>K</kbd> to navigate · <button class="link-btn" data-mode="terminal">Enter terminal</button></span>
+        <span data-i18n="footer.left">© <span id="year"></span> — All systems nominal</span>
+        <span data-i18n="footer.right">Press <kbd><span class="mod-key">Ctrl</span>K</kbd> to navigate · <button class="link-btn" data-mode="terminal">Enter terminal</button></span>
       </div>
     </footer>
   </main>
@@ -264,11 +288,11 @@
     <div class="palette__box" role="dialog" aria-modal="true" aria-label="Command palette">
       <div class="palette__search">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="paletteIn" type="text" placeholder="Jump to a section, open a write-up, run an action…" aria-label="Search commands" autocomplete="off" />
+        <input id="paletteIn" type="text" placeholder="Jump to a section, open a write-up, run an action…" data-i18n-ph="palette" aria-label="Search commands" autocomplete="off" />
         <kbd>ESC</kbd>
       </div>
       <ul class="palette__list" id="paletteList" role="listbox"></ul>
-      <div class="palette__foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> select</span></div>
+      <div class="palette__foot"><span data-i18n="palette.nav"><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span data-i18n="palette.sel"><kbd>↵</kbd> select</span></div>
     </div>
   </div>
 
@@ -296,6 +320,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
   <script src="assets/js/data.js"></script>
+  <script src="assets/js/i18n.js"></script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/ctf.js"></script>
 </body>

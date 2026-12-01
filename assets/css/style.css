@@ -537,3 +537,13 @@ body.mode-terminal.has-cursor, body.mode-terminal.has-cursor * { cursor: auto; }
 .is-translated .reveal { opacity: 1; transform: none; }
 .nav__links a, .brand__name, .mode-switch__btn { white-space: nowrap; }
 @media (max-width: 1020px) { .nav__links { display: none; } }
+
+/* language */
+html.i18n-wait body { visibility: hidden; }
+.lang-switch { display: flex; border: var(--hw) solid var(--hair); }
+.lang-switch__btn { padding: 9px 10px; font: 500 10.5px/1 var(--f-mono); letter-spacing: .15em; color: var(--muted); transition: background .4s, color .4s; }
+.lang-switch__btn:hover { color: var(--ink); }
+.lang-switch__btn.is-active { color: var(--ink); box-shadow: inset 0 -1px 0 var(--crimson); }
+.wr-note { margin: 18px 0 0; padding-left: 14px; border-left: var(--hw) solid var(--crimson); font: 500 10.5px/1.6 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 600px) { .lang-switch__btn { padding: 8px 7px; font-size: 9.5px; } }
+@media (max-width: 600px) { #soundBtn { display: none; } .nav__actions { gap: 6px; } .nav { gap: 10px; } }

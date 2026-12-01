@@ -8,6 +8,8 @@
   const A = window.APP, S = window.SITE;
   if (!A || !S || !S.ctf) return;
   const { $, $$, esc, ICON, copy, toast, observeReveal, reader, reduceMotion } = A;
+  const t = window.I18N ? window.I18N.t : (x) => x;
+  const I18N_LANG = window.I18N ? window.I18N.lang : "en";
   const C = S.ctf;
   const RAW = `https://raw.githubusercontent.com/${C.repo}/${C.branch}/`;
   const BLOB = `https://github.com/${C.repo}/blob/${C.branch}/`;
@@ -18,7 +20,7 @@
     Linux: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-2.2 0-3.6 1.9-3.6 4.4 0 1.4.4 2.3.1 3.4-.4 1.5-2.6 3.6-2.9 6.4-.2 1.6.6 2.4 1.4 2.8M12 2.5c2.2 0 3.6 1.9 3.6 4.4 0 1.4-.4 2.3-.1 3.4.4 1.5 2.6 3.6 2.9 6.4.2 1.6-.6 2.4-1.4 2.8"/><path d="M7 19.5c1.2.3 2.6 1.6 3.4 2h3.2c.8-.4 2.2-1.7 3.4-2M10.3 7.2h.01M13.7 7.2h.01M10.5 9.5c.8.6 2.2.6 3 0"/></svg>',
     Windows: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3zM13 4l8-1.2v8.6h-8zM3 12.6h7.5v7L3 18.5zM13 12.6h8v8.6L13 20z"/></svg>',
   };
-  const PHASES = ["Enumeration", "Initial Foothold", "Lateral Movement", "Privilege Escalation", "Remediation"];
+  const PHASES = ["Enumeration", "Initial Foothold", "Lateral Movement", "Privilege Escalation", "Remediation"].map((p) => t(p));
 
   /* ---------------- helpers ---------------- */
   const slugOf = (path) => path.split("/").pop().replace(/\.md$/i, "").toLowerCase();
@@ -29,7 +31,7 @@
   }
   const codeBlock = (lang, code) => {
     const l = lang || (/^(https?:|\{|\[)/.test(code.trim()) ? "none" : "bash");
-    return `<div class="codeblock"><div class="codeblock__bar"><span>${esc(l === "none" ? "text" : l)}</span><button class="copy-btn">${ICON.copy}<span>copy</span></button></div><pre class="language-${esc(l)}"><code class="language-${esc(l)}">${esc(code)}</code></pre></div>`;
+    return `<div class="codeblock"><div class="codeblock__bar"><span>${esc(l === "none" ? "text" : l)}</span><button class="copy-btn">${ICON.copy}<span>${t("copy")}</span></button></div><pre class="language-${esc(l)}"><code class="language-${esc(l)}">${esc(code)}</code></pre></div>`;
   };
   function inline(t) {
     return esc(t)
@@ -149,7 +151,7 @@
         <div class="project__foot">
           <span data-tier>${esc(w.platform.replace("Hack The Box", "HTB"))}</span>
           <span class="project__actions">
-            <button class="project__open" data-ctf="${esc(w.slug)}">read write-up ${ICON.arrow}</button>
+            <button class="project__open" data-ctf="${esc(w.slug)}">${t("read write-up")} ${ICON.arrow}</button>
             <a class="project__open" href="${BLOB + esc(w.path)}" target="_blank" rel="noopener" aria-label="View ${esc(w.room)} on GitHub">md ${ICON.ext}</a>
           </span>
         </div>
@@ -167,7 +169,7 @@
     steps[0].classList.add("is-done");
     if (d.exploit) steps[1].classList.add("is-done");
     if (rooted) steps[2].classList.add("is-done");
-    if (notNeeded(d.privesc)) { steps[2].title = "Root/admin reached directly — no privilege escalation needed"; steps[2].classList.add("is-direct"); }
+    if (notNeeded(d.privesc)) { steps[2].title = t("Root/admin reached directly — no privilege escalation needed"); steps[2].classList.add("is-direct"); }
   }
   function applyActiveFilter() {
     const f = $("#filters .filter.is-active")?.dataset.filter || "all";
@@ -178,9 +180,9 @@
     grid.insertAdjacentHTML("beforeend", items.map(cardHTML).join("") + `
       <a class="card project ctf ctf--more reveal" data-type="writeup" href="https://github.com/${esc(C.repo)}" target="_blank" rel="noopener">
         <span class="ctf__scan" aria-hidden="true"></span>
-        <span class="project__type">${ICON.writeup} Archive</span>
-        <h3>All write-ups on GitHub</h3>
-        <p>${items.length} write-ups · flags and passwords redacted · only retired / training content.</p>
+        <span class="project__type">${ICON.writeup} ${t("Archive")}</span>
+        <h3>${t("All write-ups on GitHub")}</h3>
+        <p>${items.length} ${t("write-ups · flags and passwords redacted · only retired / training content.")}</p>
         <span class="project__open">github.com/${esc(C.repo)} ${ICON.ext}</span>
       </a>`);
     $$(".ctf.reveal", grid).forEach(observeReveal);
@@ -189,9 +191,9 @@
   function renderError() {
     $("#projectsGrid").insertAdjacentHTML("beforeend", `
       <a class="card project ctf ctf--more is-in" data-type="writeup" href="https://github.com/${esc(C.repo)}" target="_blank" rel="noopener">
-        <span class="project__type">${ICON.writeup} CTF Write-Ups</span>
-        <h3>Couldn't reach GitHub right now</h3>
-        <p>The write-ups load live from the repository. Read them directly on GitHub.</p>
+        <span class="project__type">${ICON.writeup} ${t("CTF Write-Ups")}</span>
+        <h3>${t("Couldn't reach GitHub right now")}</h3>
+        <p>${t("The write-ups load live from the repository. Read them directly on GitHub.")}</p>
         <span class="project__open">github.com/${esc(C.repo)} ${ICON.ext}</span>
       </a>`);
     applyActiveFilter();
@@ -233,15 +235,15 @@
   }
   function buildReader(w) {
     const d = w.doc;
-    const rem = d.remediation ? md(d.remediation) : (C.remediation && C.remediation[w.slug] ? `<ol class="rem">${C.remediation[w.slug].map((r) => `<li>${esc(r)}</li>`).join("")}</ol>` : "<p>No remediation notes yet.</p>");
+    const rem = d.remediation ? md(d.remediation) : (C.remediation && C.remediation[w.slug] ? `<ol class="rem">${C.remediation[w.slug].map((r) => `<li>${esc(r)}</li>`).join("")}</ol>` : `<p>${t("No remediation notes yet.")}</p>`);
     const directRoot = notNeeded(d.privesc);
     const na = [false, !d.exploit, !d.lateral, directRoot, false];
     const phases = [
-      md(d.recon) + (d.enumeration ? `<h3>Service enumeration</h3>${md(d.enumeration)}` : ""),
-      (md(d.exploit) || "<p>—</p>") + (d.problems ? `<div class="trouble"><h3>Troubleshooting</h3>${md(d.problems)}</div>` : ""),
-      d.lateral ? md(d.lateral) : `<p class="na-note">Not required — the foothold landed directly on the target account.</p>`,
-      directRoot ? `<p class="na-note">${esc(plain(d.privesc) || "Not needed.")} The foothold already had root / administrator rights.</p>` : md(d.privesc),
-      `<h3>Recommended fixes</h3>${rem}` + (d.learned ? `<h3>Lessons learned</h3>${md(d.learned)}` : ""),
+      md(d.recon) + (d.enumeration ? `<h3>${t("Service enumeration")}</h3>${md(d.enumeration)}` : ""),
+      (md(d.exploit) || "<p>—</p>") + (d.problems ? `<div class="trouble"><h3>${t("Troubleshooting")}</h3>${md(d.problems)}</div>` : ""),
+      d.lateral ? md(d.lateral) : `<p class="na-note">${t("Not required — the foothold landed directly on the target account.")}</p>`,
+      directRoot ? `<p class="na-note">${I18N_LANG === "en" ? esc(plain(d.privesc) || "Not needed.") : t("Not needed.")} ${t("The foothold already had root / administrator rights.")}</p>` : md(d.privesc),
+      `<h3>${t("Recommended fixes")}</h3>${rem}` + (d.learned ? `<h3>${t("Lessons learned")}</h3>${md(d.learned)}` : ""),
     ];
     const rooted = !!d.flag;
     const steps = PHASES.map((p, i) => `<button class="kc${na[i] ? " is-na" : ""}" data-jump="${i + 1}" aria-label="Jump to ${p}"><b>${String(i + 1).padStart(2, "0")}</b><span>${p}</span></button>`).join("");
@@ -252,13 +254,14 @@
           <span class="ctf__platform">${esc(w.platform)}</span>
           <span class="diff ${diffClass(w.difficulty)}">${esc(w.difficulty)}</span>
           ${w.tier ? `<span class="ctf__platform">Tier ${esc(w.tier)}</span>` : ""}
-          ${rooted ? `<span class="wr-flag">⚑ FLAG SUBMITTED</span>` : ""}
+          ${rooted ? `<span class="wr-flag">${t("⚑ FLAG SUBMITTED")}</span>` : ""}
         </div>
         <h1 id="readerTitle" translate="no">${esc(d.title || w.room)}</h1>
         <ul class="tags">${w.vectors.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>
+        ${t("Write-up note") ? `<p class="wr-note">${t("Write-up note")}</p>` : ""}
         <div class="wr-tabs" role="tablist" aria-label="Write-up view">
-          <button role="tab" aria-selected="true" data-tab="walk">Full Technical Walkthrough</button>
-          <button role="tab" aria-selected="false" data-tab="exec">Executive Summary &amp; Remediation</button>
+          <button role="tab" aria-selected="true" data-tab="walk">${t("Full Technical Walkthrough")}</button>
+          <button role="tab" aria-selected="false" data-tab="exec">${t("Executive Summary &amp; Remediation")}</button>
         </div>
       </header>
       <nav class="killchain" aria-label="Kill chain">${steps}<i class="killchain__bar"><b></b></i></nav>
@@ -267,17 +270,17 @@
       </div>
       <div class="wr-pane" data-pane="exec" role="tabpanel" hidden>
         <section class="exec">
-          <h2>Executive Summary</h2>
+          <h2>${t("Executive Summary")}</h2>
           ${md(d.summary) || `<p>${esc(w.category)}</p>`}
           <dl class="exec__grid">
-            <div><dt>Target</dt><dd>${esc(w.os)} · ${esc(w.platform)}</dd></div>
-            <div><dt>Difficulty</dt><dd>${esc(w.difficulty)}</dd></div>
-            <div><dt>Entry vector</dt><dd>${esc(w.vectors.slice(0, 2).join(" + "))}</dd></div>
-            <div><dt>Path to root</dt><dd>${directRoot ? "Direct — no privesc" : "Privilege escalation"}</dd></div>
+            <div><dt>${t("Target")}</dt><dd>${esc(w.os)} · ${esc(w.platform)}</dd></div>
+            <div><dt>${t("Difficulty")}</dt><dd>${esc(w.difficulty)}</dd></div>
+            <div><dt>${t("Entry vector")}</dt><dd>${esc(w.vectors.slice(0, 2).join(" + "))}</dd></div>
+            <div><dt>${t("Path to root")}</dt><dd>${directRoot ? t("Direct — no privesc") : t("Privilege escalation")}</dd></div>
           </dl>
-          <h2>Remediation</h2>
+          <h2>${t("Remediation")}</h2>
           ${rem}
-          ${d.learned ? `<h2>Lessons Learned</h2>${md(d.learned)}` : ""}
+          ${d.learned ? `<h2>${t("Lessons Learned")}</h2>${md(d.learned)}` : ""}
         </section>
       </div>
       <p class="wr-src mono">source · <a href="${BLOB + esc(w.path)}" target="_blank" rel="noopener">${esc(C.repo)}/${esc(w.path)}</a></p>`;
@@ -325,7 +328,7 @@
     try {
       await Promise.all([loadDoc(w), unlock()]);
     } catch {
-      toast("Couldn't load the write-up from GitHub", true);
+      toast(t("Couldn't load the write-up from GitHub"), true);
       return window.open(BLOB + w.path, "_blank", "noopener");
     }
     hydrateCard(w);
@@ -345,7 +348,7 @@
     line("02 Initial Foothold", d.exploit); line("04 Privilege Escalation", d.privesc);
     L(`<span class="t-c">## 05 Remediation</span>`);
     (C.remediation?.[w.slug] || []).forEach((r) => L(" • " + esc(r)));
-    L(""); L(`<button class="t-link" data-ctf="${esc(w.slug)}">open in reader mode ↗</button>`);
+    L(""); L(`<button class="t-link" data-ctf="${esc(w.slug)}">${t("open in reader mode ↗")}</button>`);
     out.scrollTop = out.scrollHeight;
   }
 
