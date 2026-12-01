@@ -1,0 +1,597 @@
+/* =========================================================
+   APP — visual mode, terminal mode, command palette, reader
+   ========================================================= */
+(() => {
+  "use strict";
+  const S = window.SITE;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = matchMedia("(pointer: fine)").matches;
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* ignore */ } },
+  };
+
+  const ICON = {
+    tool: '<svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5Z"/></svg>',
+    disclosure: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-4Z"/><path d="M12 8v4M12 16h.01"/></svg>',
+    writeup: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+    arrow: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    ext: '<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+    copy: '<svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    hash: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
+    key: '<svg class="ico" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg>',
+    down: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
+    term: '<svg class="ico" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>',
+    eye: '<svg class="ico" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    sound: '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
+    mail: '<svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>',
+    thm: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4.5 3 5.7V18h8v-3.3c1.8-1.2 3-3.3 3-5.7a7 7 0 0 0-7-7Z"/><path d="M9 22h6"/></svg>',
+    htb: '<svg class="ico" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m12 22V12M21 7l-9 5-9-5"/></svg>',
+    gh: '<svg class="ico" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.7 16 2.5a13.4 13.4 0 0 0-7 0C6.3.7 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.4 3.3 6.6 6.4 7a3.4 3.4 0 0 0-.9 2.6V22"/></svg>',
+  };
+
+  /* ---------------- Toast & clipboard ---------------- */
+  const toastEl = $("#toast");
+  let toastT;
+  function toast(msg, isError = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle("is-error", isError);
+    toastEl.classList.add("is-show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toastEl.classList.remove("is-show"), 2600);
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch {
+      const ta = Object.assign(document.createElement("textarea"), { value: text });
+      ta.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch { /* noop */ }
+      ta.remove(); return ok;
+    }
+  }
+  const copyPGP = async () => toast((await copy(S.pgp.key)) ? "PGP public key copied to clipboard" : "Copy failed — select the key manually", false);
+  const downloadCV = () => { const a = Object.assign(document.createElement("a"), { href: S.cv, download: "Serhat-CV.pdf" }); document.body.appendChild(a); a.click(); a.remove(); toast("Downloading CV…"); };
+
+  /* ---------------- Render content ---------------- */
+  function renderStats() {
+    const { tryhackme: t, hackthebox: h, github: g } = S.stats;
+    const contrib = Array.from({ length: 26 * 7 }, (_, i) => {
+      const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+      return `<i data-l="${r > .85 ? 4 : r > .65 ? 3 : r > .45 ? 2 : r > .25 ? 1 : 0}"></i>`;
+    }).join("");
+    $("#statsGrid").innerHTML = `
+      <article class="card stat reveal">
+        <div class="stat__top"><span class="stat__brand">${ICON.thm} TryHackMe</span><span class="stat__live">PLACEHOLDER</span></div>
+        <div class="stat__big" data-count="${t.rooms}">0</div>
+        <div class="stat__label">rooms completed · ${esc(t.rank)}</div>
+        <dl class="stat__rows">
+          <div><dt>level</dt><dd>${esc(t.level)}</dd></div>
+          <div><dt>badges</dt><dd>${t.badges}</dd></div>
+          <div><dt>streak</dt><dd>${t.streak} days</dd></div>
+          <div><dt>rank</dt><dd>${esc(t.rank)}</dd></div>
+        </dl>
+        <div class="stat__bar"><i data-w="${t.progress}"></i></div>
+        <a class="stat__link" href="${esc(t.url)}" target="_blank" rel="noopener">view profile ${ICON.ext}</a>
+      </article>
+      <article class="card stat reveal" style="--d:.1s">
+        <div class="stat__top"><span class="stat__brand">${ICON.htb} Hack The Box</span><span class="stat__live">PLACEHOLDER</span></div>
+        <div class="stat__big" data-count="${h.owned}">0</div>
+        <div class="stat__label">machines owned · ${esc(h.rank)}</div>
+        <dl class="stat__rows">
+          <div><dt>root flags</dt><dd>${h.rootFlags}</dd></div>
+          <div><dt>user flags</dt><dd>${h.userFlags}</dd></div>
+          <div><dt>global rank</dt><dd>${esc(h.global)}</dd></div>
+          <div><dt>tier</dt><dd>${esc(h.rank)}</dd></div>
+        </dl>
+        <div class="stat__bar"><i data-w="${h.progress}"></i></div>
+        <a class="stat__link" href="${esc(h.url)}" target="_blank" rel="noopener">view profile ${ICON.ext}</a>
+      </article>
+      <article class="card stat reveal" style="--d:.2s">
+        <div class="stat__top"><span class="stat__brand">${ICON.gh} GitHub</span><span class="stat__live" id="ghLive">CACHED</span></div>
+        <div class="stat__big" data-count="${g.contributions}">0</div>
+        <div class="stat__label">contributions this year</div>
+        <dl class="stat__rows">
+          <div><dt>public repos</dt><dd id="ghRepos">${g.repos}</dd></div>
+          <div><dt>followers</dt><dd id="ghFollowers">${g.followers}</dd></div>
+        </dl>
+        <div class="contrib" aria-hidden="true">${contrib}</div>
+        <a class="stat__link" href="${esc(g.url)}" target="_blank" rel="noopener">view profile ${ICON.ext}</a>
+      </article>`;
+
+    $("#certsGrid").innerHTML = S.certs.map((c, i) => `
+      <article class="card cert reveal" style="--d:${i * .08}s">
+        <div class="cert__badge"><span>${esc(c.code)}</span></div>
+        <h4>${esc(c.name)}</h4>
+        <div class="cert__meta">${esc(c.issuer)} · ${esc(c.year)}<br>ID: ${esc(c.id)}</div>
+        <span class="cert__status ${c.status === "verified" ? "ok" : "wip"}">${c.status === "verified" ? "● VERIFIED" : "◐ IN PROGRESS"}</span>
+        ${c.status === "verified" ? `<a class="stat__link" href="${esc(c.verify)}" target="_blank" rel="noopener">verify credential ${ICON.ext}</a>` : ""}
+      </article>`).join("");
+  }
+
+  async function fetchGitHub() {
+    try {
+      const r = await fetch(`https://api.github.com/users/${encodeURIComponent(S.githubUser)}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      S.stats.github.repos = d.public_repos;
+      S.stats.github.followers = d.followers;
+      $("#ghRepos").textContent = d.public_repos;
+      $("#ghFollowers").textContent = d.followers;
+      const live = $("#ghLive"); live.textContent = "LIVE"; live.classList.add("is-live");
+    } catch { /* offline / rate-limited: keep placeholder */ }
+  }
+
+  const typeLabel = { tool: "Security Tool", disclosure: "Disclosure", writeup: "CTF Write-Up" };
+  function renderProjects() {
+    $("#projectsGrid").innerHTML = S.projects.map((p, i) => {
+      const isW = p.type === "writeup";
+      const action = isW
+        ? `<button class="project__open" data-read="${esc(p.id)}">read write-up ${ICON.arrow}</button>`
+        : `<a class="project__open" href="${esc(p.url)}" ${p.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>${p.type === "tool" ? "source" : "advisory"} ${ICON.arrow}</a>`;
+      const left = p.severity ? `<span class="sev sev--${p.severity}">${p.severity.toUpperCase()}</span>` : `<span>${esc(p.meta)}</span>`;
+      return `
+      <article class="card project reveal" data-type="${p.type}" style="--d:${(i % 3) * .08}s">
+        <span class="project__type">${ICON[p.type]} ${typeLabel[p.type]}</span>
+        <h3>${esc(p.title)}</h3>
+        <p>${esc(p.summary)}</p>
+        <ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+        <div class="project__foot">${left}${action}</div>
+      </article>`;
+    }).join("");
+  }
+
+  function renderContact() {
+    $("#pgpFp").textContent = S.pgp.fingerprint;
+    const m = $("#mailLink"); m.textContent = S.email; m.href = `mailto:${S.email}`;
+    $("#socials").innerHTML = S.socials.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>`).join("");
+    $("#year").textContent = new Date().getFullYear();
+    $$(".mod-key").forEach((k) => (k.textContent = isMac ? "⌘" : "Ctrl"));
+  }
+
+  /* ---------------- Filters ---------------- */
+  function initFilters() {
+    $("#filters").addEventListener("click", (e) => {
+      const b = e.target.closest(".filter"); if (!b) return;
+      $$(".filter").forEach((f) => { const on = f === b; f.classList.toggle("is-active", on); f.setAttribute("aria-selected", on); });
+      const f = b.dataset.filter;
+      $$(".project").forEach((p) => {
+        const show = f === "all" || p.dataset.type === f;
+        p.classList.toggle("is-hidden", !show);
+        if (show) { p.classList.remove("is-in"); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add("is-in"))); }
+      });
+    });
+  }
+
+  /* ---------------- Reveal, counters, split ---------------- */
+  function splitName() {
+    const h = $("[data-split]");
+    h.innerHTML = [...h.textContent].map((c, i) => `<span class="ch" style="transition-delay:${0.15 + i * 0.06}s">${esc(c)}</span>`).join("");
+  }
+  function countUp(el) {
+    const end = +el.dataset.count; const dur = 1600; const t0 = performance.now();
+    const step = (t) => { const p = clamp((t - t0) / dur, 0, 1); el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))).toLocaleString("en-US"); if (p < 1) requestAnimationFrame(step); };
+    reduceMotion ? (el.textContent = end.toLocaleString("en-US")) : requestAnimationFrame(step);
+  }
+  function initReveal() {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const el = e.target; el.classList.add("is-in");
+        $$("[data-count]", el).forEach(countUp);
+        $$("[data-w]", el).forEach((b) => (b.style.width = b.dataset.w + "%"));
+        io.unobserve(el);
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    $$(".reveal").forEach((el) => io.observe(el));
+  }
+
+  /* ---------------- Scrollytelling depth ---------------- */
+  const scenes = $$(".scene");
+  const parallax = $$("[data-speed]");
+  const nav = $("#nav");
+  const navLinks = $$(".nav__links a");
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      if (document.body.classList.contains("mode-terminal")) return;
+      const vh = innerHeight, y = scrollY, small = innerWidth < 600;
+      nav.classList.toggle("is-scrolled", y > 20);
+      let current = "";
+      scenes.forEach((sc) => {
+        const r = sc.getBoundingClientRect();
+        if (r.top < vh * 0.45 && r.bottom > vh * 0.45) current = sc.id;
+        if (reduceMotion) return;
+        const inner = sc.firstElementChild;
+        const isHero = sc.id === "hero";
+        const enter = isHero ? 1 : clamp((vh - r.top) / (vh * 0.75), 0, 1);
+        const exit = clamp(1 - r.bottom / (vh * 0.55), 0, 1);
+        const e = 1 - Math.pow(1 - enter, 3);
+        const scale = 0.9 + 0.1 * e + 0.08 * exit;
+        const op = (0.15 + 0.85 * e) * (1 - exit);
+        const ty = (1 - e) * 60 - exit * 40;
+        inner.style.transform = (enter >= 1 && exit <= 0) ? "" : `translate3d(0,${ty}px,0) scale(${scale.toFixed(4)})`;
+        inner.style.opacity = op >= 0.999 ? "" : op.toFixed(3);
+        inner.style.filter = (!small && exit > 0.01) ? `blur(${(exit * 6).toFixed(2)}px)` : "";
+      });
+      navLinks.forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === "#" + current));
+      if (!reduceMotion) parallax.forEach((el) => (el.style.transform = `translate3d(0,${(y * +el.dataset.speed).toFixed(1)}px,0)`));
+    });
+  }
+
+  /* ---------------- Fog / particle canvas ---------------- */
+  const fog = (() => {
+    const cv = $("#fog"), ctx = cv.getContext("2d");
+    let w, h, dpr, lastW, lastH, parts = [], mists = [], raf = null, mx = 0.5, my = 0.5;
+    function resize() {
+      dpr = Math.min(devicePixelRatio || 1, 1.5); lastW = innerWidth; lastH = innerHeight;
+      w = cv.width = Math.max(1, innerWidth) * dpr; h = cv.height = Math.max(1, innerHeight) * dpr;
+      const n = Math.round(clamp((innerWidth * innerHeight) / 14000, 30, 110));
+      parts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, z: Math.random() * 0.8 + 0.2, vx: (Math.random() - .5) * .15, vy: -Math.random() * .25 - .05, red: Math.random() < 0.12 }));
+      mists = Array.from({ length: 6 }, (_, i) => ({ x: Math.random() * w, y: h * (0.3 + Math.random() * 0.8), r: (Math.random() * .35 + .35) * Math.max(w, h), s: (Math.random() * .2 + .05) * (i % 2 ? 1 : -1), red: i === 0 || i === 3 }));
+    }
+    function frame() {
+      if (lastW !== innerWidth || lastH !== innerHeight) resize();
+      ctx.clearRect(0, 0, w, h);
+      const sy = scrollY * 0.15 * dpr;
+      mists.forEach((m) => {
+        m.x += m.s * dpr; if (m.x - m.r > w) m.x = -m.r; if (m.x + m.r < 0) m.x = w + m.r;
+        const g = ctx.createRadialGradient(m.x, m.y - sy % h, 0, m.x, m.y - sy % h, m.r);
+        g.addColorStop(0, m.red ? "rgba(139,0,0,0.07)" : "rgba(161,161,170,0.045)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      });
+      const ox = (mx - .5) * 30 * dpr, oy = (my - .5) * 30 * dpr;
+      parts.forEach((p) => {
+        p.x += p.vx * dpr; p.y += p.vy * dpr * p.z;
+        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+        if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
+        const x = p.x + ox * p.z, y = (p.y - sy * p.z) % h; const yy = y < 0 ? y + h : y;
+        ctx.beginPath(); ctx.arc(x, yy, p.z * 1.3 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = p.red ? `rgba(220,20,60,${0.35 * p.z})` : `rgba(228,228,231,${0.28 * p.z})`;
+        ctx.fill();
+      });
+      raf = requestAnimationFrame(frame);
+    }
+    addEventListener("resize", resize);
+    addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; }, { passive: true });
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    function start() { if (raf || reduceMotion || document.body.classList.contains("mode-terminal")) return; frame(); }
+    function stop() { cancelAnimationFrame(raf); raf = null; }
+    resize();
+    if (reduceMotion) { frame(); stop(); } // draw a single static frame
+    return { start, stop };
+  })();
+
+  /* ---------------- Cursor + card spotlight ---------------- */
+  function initCursor() {
+    if (!finePointer) return;
+    const ring = $(".cursor-ring"), dot = $(".cursor-dot");
+    let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, active = false;
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      x = e.clientX; y = e.clientY;
+      if (!active) { active = true; document.body.classList.add("has-cursor"); loop(); }
+      dot.style.transform = `translate3d(${x}px,${y}px,0)`;
+    }, { passive: true });
+    document.addEventListener("mouseleave", () => document.body.classList.remove("has-cursor"));
+    document.addEventListener("mouseenter", () => active && document.body.classList.add("has-cursor"));
+    function loop() { rx += (x - rx) * 0.18; ry += (y - ry) * 0.18; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; requestAnimationFrame(loop); }
+    document.addEventListener("pointerover", (e) => ring.classList.toggle("is-hover", !!e.target.closest("a, button, .card, input, textarea, [role=option]")));
+  }
+  document.addEventListener("pointermove", (e) => {
+    const c = e.target.closest?.(".card"); if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", `${e.clientX - r.left}px`); c.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }, { passive: true });
+
+  /* ---------------- Ambient sound (generated, no file) ---------------- */
+  const sound = (() => {
+    let ctx, master, on = false;
+    function build() {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; lp.connect(master);
+      [55, 55.6, 82.4, 110.3].forEach((f, i) => {
+        const o = ctx.createOscillator(); o.type = i < 2 ? "sawtooth" : "sine"; o.frequency.value = f;
+        const g = ctx.createGain(); g.gain.value = i < 2 ? 0.05 : 0.03; o.connect(g).connect(lp); o.start();
+      });
+      // wind: filtered noise with slow LFO
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const n = ctx.createBufferSource(); n.buffer = buf; n.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 600; bp.Q.value = 0.7;
+      const ng = ctx.createGain(); ng.gain.value = 0.05;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 350;
+      lfo.connect(lg).connect(bp.frequency); lfo.start();
+      n.connect(bp).connect(ng).connect(master); n.start();
+    }
+    function toggle() {
+      if (!ctx) build();
+      on = !on;
+      if (on) ctx.resume();
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.linearRampToValueAtTime(on ? 0.5 : 0, ctx.currentTime + 1.2);
+      $("#soundBtn").setAttribute("aria-pressed", on);
+      toast(on ? "Ambient sound on" : "Ambient sound muted");
+    }
+    return { toggle };
+  })();
+  $("#soundBtn").addEventListener("click", sound.toggle);
+
+  /* ---------------- Mode switch ---------------- */
+  let mode = "visual";
+  function setMode(m, { silent = false } = {}) {
+    mode = m;
+    const term = m === "terminal";
+    document.body.classList.toggle("mode-terminal", term);
+    document.body.classList.toggle("mode-visual", !term);
+    $("#visual").hidden = term;
+    $("#terminal").hidden = !term;
+    $$(".mode-switch__btn").forEach((b) => { const on = b.dataset.mode === m; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
+    store.set("mode", m);
+    if (term) { fog.stop(); terminal.boot(); scrollTo(0, 0); if (finePointer) $("#termIn").focus(); }
+    else { fog.start(); onScroll(); if (!silent) scrollTo(0, 0); }
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
+
+  /* ---------------- Terminal ---------------- */
+  const terminal = (() => {
+    const out = $("#termOut"), inp = $("#termIn");
+    const hist = []; let hi = 0, booted = false;
+    const writeups = S.projects.filter((p) => p.type === "writeup");
+    const L = (html = "") => { const p = document.createElement("p"); p.className = "t-line"; p.innerHTML = html; out.appendChild(p); };
+    const cmdBtn = (c, label = c) => `<button class="t-link" data-cmd="${esc(c)}">${esc(label)}</button>`;
+    const strip = (s) => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const pad = (s, n) => String(s).padEnd(n, " ");
+
+    const cmds = {
+      help() {
+        L('<span class="t-h">AVAILABLE COMMANDS</span>');
+        [["whoami", "who I am, in one screen"], ["ls projects", "list tools, disclosures & write-ups"], ["cat <id>", "read a project / write-up"], ["cat certs.log", "certifications"],
+          ["stats", "TryHackMe · HTB · GitHub"], ["skills", "tooling & languages"], ["contact", "how to reach me"], ["pgp", "print & copy PGP public key"], ["cv", "download PDF CV"],
+          ["visual", "return to visual mode"], ["clear", "clear the screen"]]
+          .forEach(([c, d]) => L(`  ${cmdBtn(c.replace(" <id>", ""), pad(c, 16))}<span class="t-m">${esc(d)}</span>`));
+        L('<span class="t-m">  tip: Tab autocompletes, ↑/↓ browse history.</span>');
+      },
+      whoami() {
+        L(`<span class="t-h">${esc(S.name.toUpperCase())}</span> <span class="t-m">— ${esc(S.role)}</span>`);
+        L(`<span class="t-m">location:</span> ${esc(S.location)}`);
+        L(`<span class="t-m">focus:</span>    ${S.domains.map(esc).join(" · ")}`);
+        L(""); S.bio.forEach((b) => L(esc(b)));
+        L(""); L(`next → ${cmdBtn("ls projects")}  ${cmdBtn("cat certs.log")}  ${cmdBtn("contact")}`);
+      },
+      ls(args) {
+        if (args[0] && !/^projects\/?$/.test(args[0])) return L(`<span class="t-c">ls: cannot access '${esc(args[0])}': No such file or directory</span>`);
+        L(`<span class="t-m">total ${S.projects.length}</span>`);
+        S.projects.forEach((p) => L(`<span class="t-m">${pad(p.type, 11)}</span> ${cmdBtn("cat " + p.id, pad(p.id, 22))} ${esc(p.title)}`));
+      },
+      cat(args) {
+        const a = (args[0] || "").replace(/^projects\//, "");
+        if (!a) return L('<span class="t-c">cat: missing operand</span> — try ' + cmdBtn("cat certs.log"));
+        if (a === "certs.log") {
+          L('<span class="t-m"># certs.log — verified credentials</span>');
+          S.certs.forEach((c) => L(`${c.status === "verified" ? '<span class="t-ok">[ OK ]</span>' : '<span class="t-c">[WIP ]</span>'} ${pad(c.code, 6)} ${esc(c.name)} <span class="t-m">(${esc(c.issuer)}, ${esc(c.year)})</span>${c.status === "verified" ? ` <a href="${esc(c.verify)}" target="_blank" rel="noopener">verify</a>` : ""}`));
+          return;
+        }
+        const p = S.projects.find((x) => x.id === a);
+        if (!p) return L(`<span class="t-c">cat: ${esc(a)}: No such file</span> — run ${cmdBtn("ls projects")}`);
+        L(`<span class="t-h">${esc(p.title)}</span>  <span class="t-m">[${p.type}] ${esc(p.meta || "")}</span>`);
+        L(esc(p.summary)); L(`<span class="t-m">tags:</span> ${p.tags.map(esc).join(", ")}`);
+        if (p.body) {
+          L(""); p.body.forEach((b) => {
+            if (b.t === "h2") L(`<span class="t-c">## ${esc(b.v)}</span>`);
+            else if (b.t === "code") L(`<span class="t-m">${esc(b.v)}</span>`);
+            else if (b.t === "ul") b.v.forEach((i) => L(" • " + esc(i)));
+            else L(esc(strip(b.v)));
+          });
+          L(""); L(`<button class="t-link" data-read="${esc(p.id)}">open in reader mode ↗</button>`);
+        } else if (p.url && p.url !== "#") L(`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>`);
+      },
+      stats() {
+        const { tryhackme: t, hackthebox: h, github: g } = S.stats;
+        const bar = (v) => "█".repeat(Math.round(v / 5)).padEnd(20, "░");
+        L(`<span class="t-h">TryHackMe</span>   ${t.rooms} rooms · ${esc(t.rank)} · ${t.badges} badges`);
+        L(`<span class="t-c">${bar(t.progress)}</span> <span class="t-m">${t.progress}%</span>`);
+        L(`<span class="t-h">HackTheBox</span>  ${h.owned} owned · ${esc(h.rank)} · ${esc(h.global)}`);
+        L(`<span class="t-c">${bar(h.progress)}</span> <span class="t-m">${h.progress}%</span>`);
+        L(`<span class="t-h">GitHub</span>      ${g.repos} repos · ${g.followers} followers · ${g.contributions} contributions`);
+      },
+      skills() { Object.entries(S.skills).forEach(([k, v]) => L(`<span class="t-m">${pad(k, 11)}</span> ${v.map(esc).join(", ")}`)); },
+      contact() {
+        L(`<span class="t-m">email:</span> <a href="mailto:${esc(S.email)}">${esc(S.email)}</a>`);
+        S.socials.forEach((s) => L(`<span class="t-m">${pad(s.label.toLowerCase() + ":", 11)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`));
+        L(`<span class="t-m">pgp:</span>   ${esc(S.pgp.fingerprint)}  ${cmdBtn("pgp", "[copy key]")}`);
+      },
+      pgp() { L(`<span class="t-m">${esc(S.pgp.key)}</span>`); copyPGP(); L('<span class="t-ok">✓ copied to clipboard</span>'); },
+      cv() { downloadCV(); L('<span class="t-ok">✓ downloading Serhat-CV.pdf</span>'); },
+      clear() { out.innerHTML = ""; },
+      visual() { setMode("visual"); },
+      exit() { setMode("visual"); },
+      history() { hist.forEach((h, i) => L(`<span class="t-m">${String(i + 1).padStart(4)}</span>  ${esc(h)}`)); },
+      sudo() { L('<span class="t-c">guest is not in the sudoers file. This incident will be reported.</span> 😉'); },
+      date() { L(esc(new Date().toString())); },
+      echo(args) { L(esc(args.join(" "))); },
+      banner,
+    };
+    const aliases = { about: "whoami", projects: "ls", certs: "cat certs.log", "?": "help", resume: "cv", email: "contact", read: "cat", open: "cat" };
+
+    function banner() {
+      L(`<span class="t-c">  ____  _____ ____  _   _    _  _____</span>
+<span class="t-c"> / ___|| ____|  _ \\| | | |  / \\|_   _|</span>
+<span class="t-c"> \\___ \\|  _| | |_) | |_| | / _ \\ | |</span>
+<span class="t-c">  ___) | |___|  _ <|  _  |/ ___ \\| |</span>
+<span class="t-c"> |____/|_____|_| \\_\\_| |_/_/   \\_\\_|</span>`);
+      L(`<span class="t-m">${esc(S.role)} — fast terminal / CV mode</span>`);
+      L(`Type ${cmdBtn("help")} or click a command below. ${cmdBtn("visual", "[back to visual]")}`);
+      L("");
+    }
+
+    function run(raw, echo = true) {
+      const line = raw.trim();
+      if (echo) L(`<span class="t-user">guest@serhat</span>:<span class="t-path">~</span>$ <span class="t-cmd">${esc(line)}</span>`);
+      if (!line) return;
+      hist.push(line); hi = hist.length;
+      let expanded = line;
+      const first = line.split(/\s+/)[0].toLowerCase();
+      if (aliases[line.toLowerCase()]) expanded = aliases[line.toLowerCase()];
+      else if (aliases[first]) expanded = aliases[first] + line.slice(first.length);
+      const [c, ...args] = expanded.split(/\s+/);
+      const fn = cmds[c.toLowerCase()];
+      if (fn) fn(args); else L(`<span class="t-c">command not found: ${esc(c)}</span> — type ${cmdBtn("help")}`);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    const completions = () => [...Object.keys(cmds), "ls projects", "cat certs.log", ...S.projects.map((p) => "cat " + p.id)];
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") { e.preventDefault(); if (hi > 0) inp.value = hist[--hi]; }
+      else if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hist.length, hi + 1); inp.value = hist[hi] || ""; }
+      else if (e.key === "Tab") {
+        e.preventDefault(); const v = inp.value; if (!v) return;
+        const m = completions().filter((c) => c.startsWith(v));
+        if (m.length === 1) inp.value = m[0] + " ";
+        else if (m.length > 1) { L(`<span class="t-m">${m.map(esc).join("   ")}</span>`); out.scrollTop = out.scrollHeight; }
+      } else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); cmds.clear(); }
+    });
+    $("#termForm").addEventListener("submit", (e) => { e.preventDefault(); run(inp.value); inp.value = ""; });
+    out.addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) { run(b.dataset.cmd); if (finePointer) inp.focus(); } });
+    $("#termChips").innerHTML = ["whoami", "ls projects", "cat certs.log", "stats", "skills", "contact", "pgp", "cv", "clear"].map((c) => `<button data-cmd="${c}">${c}</button>`).join("");
+    $("#termChips").addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) run(b.dataset.cmd); });
+    $("#terminal").addEventListener("click", (e) => { if (finePointer && !e.target.closest("a, button, input") && !getSelection().toString()) inp.focus(); });
+
+    return {
+      boot() { if (booted) return; booted = true; banner(); run("whoami"); },
+      run,
+    };
+  })();
+
+  /* ---------------- Reader mode ---------------- */
+  const reader = (() => {
+    const el = $("#reader"), content = $("#readerContent"), bar = $("#readerBar");
+    let lastFocus;
+    function open(id) {
+      const p = S.projects.find((x) => x.id === id && x.body); if (!p) return;
+      lastFocus = document.activeElement;
+      $("#readerCrumb").textContent = `~/writeups/${p.id}.md`;
+      content.innerHTML = `
+        <h1 id="readerTitle">${esc(p.title)}</h1>
+        <div class="reader__meta"><span>${esc(p.date || "")}</span><span>${esc(p.difficulty || "")}</span><span>${esc(p.meta)}</span>${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+        ${p.body.map((b) => {
+          if (b.t === "h2") return `<h2>${esc(b.v)}</h2>`;
+          if (b.t === "p") return `<p>${b.v}</p>`; // trusted inline HTML from data.js
+          if (b.t === "callout") return `<div class="callout">${esc(b.v)}</div>`;
+          if (b.t === "ul") return `<ul>${b.v.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+          if (b.t === "code") return `<div class="codeblock"><div class="codeblock__bar"><span>${esc(b.lang)}</span><button class="copy-btn">${ICON.copy}<span>copy</span></button></div><pre class="language-${esc(b.lang)}"><code class="language-${esc(b.lang)}">${esc(b.v)}</code></pre></div>`;
+          return "";
+        }).join("")}`;
+      el.hidden = false; el.scrollTop = 0; bar.style.width = "0";
+      document.body.style.overflow = "hidden";
+      if (window.Prism) Prism.highlightAllUnder(content);
+      $("#readerClose").focus();
+    }
+    function close() { el.hidden = true; document.body.style.overflow = ""; lastFocus?.focus?.(); }
+    el.addEventListener("scroll", () => { const m = el.scrollHeight - el.clientHeight; bar.style.width = (m > 0 ? (el.scrollTop / m) * 100 : 100) + "%"; });
+    el.addEventListener("click", async (e) => {
+      if (e.target === el) return close();
+      const b = e.target.closest(".copy-btn"); if (!b) return;
+      const code = b.closest(".codeblock").querySelector("code").textContent;
+      if (await copy(code)) { b.classList.add("is-done"); b.lastChild.textContent = "copied"; setTimeout(() => { b.classList.remove("is-done"); b.lastChild.textContent = "copy"; }, 1600); }
+    });
+    $("#readerClose").addEventListener("click", close);
+    return { open, close, get isOpen() { return !el.hidden; } };
+  })();
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-read]"); if (b) reader.open(b.dataset.read); });
+
+  /* ---------------- Command palette ---------------- */
+  const palette = (() => {
+    const el = $("#palette"), inp = $("#paletteIn"), list = $("#paletteList");
+    let items = [], filtered = [], idx = 0, lastFocus;
+    const go = (id) => () => { if (mode !== "visual") setMode("visual", { silent: true }); requestAnimationFrame(() => document.getElementById(id).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" })); };
+    function build() {
+      items = [
+        { g: "Navigate", label: "Home", icon: ICON.hash, run: go("hero"), hint: "#hero" },
+        { g: "Navigate", label: "About & Philosophy", icon: ICON.hash, run: go("about"), hint: "#about" },
+        { g: "Navigate", label: "Live Stats & Certifications", icon: ICON.hash, run: go("stats"), hint: "#stats" },
+        { g: "Navigate", label: "Projects & Write-Ups", icon: ICON.hash, run: go("projects"), hint: "#projects" },
+        { g: "Navigate", label: "Secure Contact", icon: ICON.hash, run: go("contact"), hint: "#contact" },
+        ...S.projects.filter((p) => p.type === "writeup").map((p) => ({ g: "Write-ups", label: p.title, icon: ICON.writeup, run: () => reader.open(p.id), hint: p.meta })),
+        { g: "Actions", label: "Copy PGP public key", icon: ICON.key, run: copyPGP },
+        { g: "Actions", label: "Download PDF CV", icon: ICON.down, run: downloadCV },
+        { g: "Actions", label: "Copy email address", icon: ICON.mail, run: async () => toast((await copy(S.email)) ? "Email copied" : "Copy failed", false) },
+        { g: "Actions", label: mode === "visual" ? "Switch to Terminal mode" : "Switch to Visual mode", icon: mode === "visual" ? ICON.term : ICON.eye, run: () => setMode(mode === "visual" ? "terminal" : "visual") },
+        { g: "Actions", label: "Toggle ambient sound", icon: ICON.sound, run: sound.toggle },
+      ];
+    }
+    function render() {
+      const q = inp.value.trim().toLowerCase();
+      filtered = items.filter((i) => (i.label + " " + i.g).toLowerCase().includes(q));
+      idx = clamp(idx, 0, Math.max(0, filtered.length - 1));
+      if (!filtered.length) { list.innerHTML = `<li class="palette__empty">no results for “${esc(q)}”</li>`; return; }
+      let g = "", html = "";
+      filtered.forEach((it, i) => {
+        if (it.g !== g) { g = it.g; html += `<li class="palette__group" role="presentation">${esc(g)}</li>`; }
+        html += `<li class="palette__item${i === idx ? " is-active" : ""}" role="option" aria-selected="${i === idx}" data-i="${i}">${it.icon}<span>${esc(it.label)}</span>${it.hint ? `<small>${esc(it.hint)}</small>` : ""}</li>`;
+      });
+      list.innerHTML = html;
+      list.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
+    }
+    function open() { lastFocus = document.activeElement; build(); inp.value = ""; idx = 0; render(); el.hidden = false; inp.focus(); }
+    function close(restore = true) { el.hidden = true; if (restore) lastFocus?.focus?.(); }
+    function exec(i) { const it = filtered[i]; if (!it) return; close(false); it.run(); }
+    inp.addEventListener("input", () => { idx = 0; render(); });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); idx = (idx + 1) % filtered.length; render(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); idx = (idx - 1 + filtered.length) % filtered.length; render(); }
+      else if (e.key === "Enter") { e.preventDefault(); exec(idx); }
+    });
+    list.addEventListener("click", (e) => { const li = e.target.closest("[data-i]"); if (li) exec(+li.dataset.i); });
+    list.addEventListener("mousemove", (e) => { const li = e.target.closest("[data-i]"); if (li && +li.dataset.i !== idx) { idx = +li.dataset.i; $$(".palette__item", list).forEach((n) => n.classList.toggle("is-active", +n.dataset.i === idx)); } });
+    el.addEventListener("click", (e) => { if (e.target === el) close(); });
+    return { open, close, get isOpen() { return !el.hidden; } };
+  })();
+  $("#paletteBtn").addEventListener("click", palette.open);
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette.isOpen ? palette.close() : palette.open(); }
+    else if (e.key === "Escape") { if (palette.isOpen) palette.close(); else if (reader.isOpen) reader.close(); }
+  });
+
+  /* ---------------- Smooth anchor nav ---------------- */
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-nav]"); if (!a) return;
+    const t = document.querySelector(a.getAttribute("href")); if (!t) return;
+    e.preventDefault(); t.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    history.replaceState(null, "", a.getAttribute("href"));
+  });
+
+  /* ---------------- Contact form (no backend: opens mail client) ---------------- */
+  $("#contactForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.currentTarget; let ok = true;
+    $$(".field", f).forEach((fd) => { const i = fd.querySelector("input, textarea"); const bad = !i.checkValidity() || !i.value.trim(); fd.classList.toggle("has-error", bad); if (bad) ok = false; });
+    if (!ok) return toast("Please fill in every field with a valid email", true);
+    const d = Object.fromEntries(new FormData(f));
+    const body = `${d.message}\n\n— ${d.name} <${d.email}>`;
+    location.href = `mailto:${S.email}?subject=${encodeURIComponent("Portfolio contact — " + d.name)}&body=${encodeURIComponent(body)}`;
+    toast("Opening your mail client…"); f.reset();
+  });
+  $$("[data-action='copy-pgp']").forEach((b) => b.addEventListener("click", copyPGP));
+
+  /* ---------------- Boot ---------------- */
+  renderStats(); renderProjects(); renderContact();
+  splitName(); initFilters(); initReveal(); initCursor();
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  const qMode = new URLSearchParams(location.search).get("mode");
+  const startMode = qMode === "terminal" || qMode === "visual" ? qMode : store.get("mode") === "terminal" ? "terminal" : "visual";
+  setMode(startMode, { silent: true });
+  requestAnimationFrame(() => $$("#hero .reveal, #hero [data-split]").forEach((el) => el.classList.add("is-in")));
+  fetchGitHub();
+})();

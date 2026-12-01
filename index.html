@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Serhat — Cybersecurity Specialist</title>
+  <meta name="description" content="Cybersecurity Specialist & Security Researcher — penetration testing, network security and vulnerability research." />
+  <meta name="theme-color" content="#08080A" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="mode-visual">
+  <!-- Atmospheric background -->
+  <canvas id="fog" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Custom cursor (desktop only) -->
+  <div class="cursor-ring" aria-hidden="true"></div>
+  <div class="cursor-dot" aria-hidden="true"></div>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="nav">
+    <a href="#hero" class="monogram" aria-label="Back to top" data-nav>
+      <span class="monogram__letter">S</span>
+    </a>
+
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#about" data-nav>About</a>
+      <a href="#stats" data-nav>Credentials</a>
+      <a href="#projects" data-nav>Work</a>
+      <a href="#contact" data-nav>Contact</a>
+    </nav>
+
+    <div class="nav__actions">
+      <div class="mode-switch" role="group" aria-label="Display mode">
+        <button class="mode-switch__btn is-active" data-mode="visual" aria-pressed="true">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Visual</span>
+        </button>
+        <button class="mode-switch__btn" data-mode="terminal" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+          <span>Terminal</span>
+        </button>
+      </div>
+      <button class="icon-btn kbd-btn" id="paletteBtn" aria-label="Open command palette">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <kbd><span class="mod-key">Ctrl</span>K</kbd>
+      </button>
+      <button class="icon-btn" id="soundBtn" aria-label="Toggle ambient sound" aria-pressed="false">
+        <svg class="ico ico-off" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+        <svg class="ico ico-on" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ VISUAL MODE ============ -->
+  <main id="visual" class="visual">
+
+    <!-- HERO -->
+    <section id="hero" class="scene hero">
+      <div class="scene__inner hero__inner">
+        <div class="hero__text">
+          <p class="eyebrow mono reveal"><span class="pulse"></span> STATUS: AVAILABLE FOR ENGAGEMENTS</p>
+          <h1 class="hero__name reveal" data-split>Serhat</h1>
+          <p class="hero__role reveal">Cybersecurity Specialist <span class="amp">&amp;</span> Security Researcher</p>
+          <p class="hero__lede reveal">I break systems in controlled conditions so they don't break in uncontrolled ones. Offensive security, network defense and vulnerability research.</p>
+          <div class="hero__cta reveal">
+            <a href="#projects" class="btn btn--crimson" data-nav>View the work</a>
+            <a href="assets/cv.pdf" download class="btn btn--ghost">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              Download CV
+            </a>
+          </div>
+        </div>
+
+        <figure class="portrait reveal" data-speed="-0.08">
+          <div class="portrait__arch">
+            <!-- Replace with: <img src="assets/img/portrait.jpg" alt="Portrait of Serhat"> -->
+            <svg class="portrait__placeholder" viewBox="0 0 300 400" aria-label="Portrait placeholder" role="img">
+              <defs>
+                <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2a2a30"/><stop offset="1" stop-color="#0b0b0e"/>
+                </linearGradient>
+                <radialGradient id="rim" cx="0.75" cy="0.3" r="0.7">
+                  <stop offset="0" stop-color="#DC143C" stop-opacity=".35"/><stop offset="1" stop-color="#DC143C" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="300" height="400" fill="url(#pg)"/>
+              <rect width="300" height="400" fill="url(#rim)"/>
+              <circle cx="150" cy="150" r="58" fill="#18181c" stroke="#3a3a42"/>
+              <path d="M40 400c8-90 52-140 110-140s102 50 110 140Z" fill="#18181c" stroke="#3a3a42"/>
+            </svg>
+          </div>
+          <figcaption class="mono">// subject_01 · istanbul, tr</figcaption>
+          <span class="portrait__corner tl"></span><span class="portrait__corner tr"></span>
+          <span class="portrait__corner bl"></span><span class="portrait__corner br"></span>
+        </figure>
+      </div>
+      <a href="#about" class="scroll-hint mono" data-nav aria-label="Scroll to about">
+        <span>SCROLL</span><i></i>
+      </a>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="scene">
+      <div class="scene__inner">
+        <header class="section-head reveal">
+          <span class="section-head__num mono">01</span>
+          <h2>About &amp; Philosophy</h2>
+          <span class="section-head__rule"></span>
+        </header>
+
+        <div class="about">
+          <blockquote class="about__quote reveal">
+            “Security is not a product. It is a <em>discipline</em> — practised in silence, proven under pressure.”
+          </blockquote>
+          <div class="about__bio reveal">
+            <p>I'm a security practitioner focused on offensive testing and the defensive lessons it produces. I spend my time mapping attack surfaces, chaining small misconfigurations into real impact, and turning findings into clear, prioritized remediation.</p>
+            <p>My approach is methodical: enumerate thoroughly, assume nothing, document everything. Every engagement ends with a report a developer can act on and an executive can understand.</p>
+          </div>
+        </div>
+
+        <div class="domains">
+          <article class="card domain reveal">
+            <div class="domain__icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <h3>Penetration Testing</h3>
+            <p>Web, API and internal infrastructure assessments. OWASP Top 10, Active Directory attack paths, privilege escalation.</p>
+            <ul class="tags"><li>Burp Suite</li><li>BloodHound</li><li>Impacket</li></ul>
+          </article>
+          <article class="card domain reveal">
+            <div class="domain__icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></div>
+            <h3>Network Security</h3>
+            <p>Segmentation reviews, traffic analysis, IDS tuning and hardening of perimeter and internal services.</p>
+            <ul class="tags"><li>Wireshark</li><li>Nmap</li><li>Suricata</li></ul>
+          </article>
+          <article class="card domain reveal">
+            <div class="domain__icon"><svg class="ico" viewBox="0 0 24 24"><path d="m8 2 1.9 1.9M16 2l-1.9 1.9"/><path d="M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6Z"/><path d="M12 20v-9M6.5 13H3M21 13h-3.5M6 18l-2.5 2M18 18l2.5 2"/></svg></div>
+            <h3>Vulnerability Research</h3>
+            <p>Source review, fuzzing and responsible disclosure. Turning crashes and edge cases into reproducible proofs-of-concept.</p>
+            <ul class="tags"><li>Ghidra</li><li>AFL++</li><li>Semgrep</li></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS & CERTS -->
+    <section id="stats" class="scene">
+      <div class="scene__inner">
+        <header class="section-head reveal">
+          <span class="section-head__num mono">02</span>
+          <h2>Live Stats &amp; Certifications</h2>
+          <span class="section-head__rule"></span>
+        </header>
+
+        <div class="stats" id="statsGrid"><!-- rendered by app.js --></div>
+
+        <h3 class="sub-head mono reveal">// verified_credentials</h3>
+        <div class="certs" id="certsGrid"><!-- rendered by app.js --></div>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="scene">
+      <div class="scene__inner">
+        <header class="section-head reveal">
+          <span class="section-head__num mono">03</span>
+          <h2>Projects &amp; Write-Ups</h2>
+          <span class="section-head__rule"></span>
+        </header>
+
+        <div class="filters reveal" role="tablist" aria-label="Filter projects" id="filters">
+          <button class="filter is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button class="filter" data-filter="tool" role="tab" aria-selected="false">Tools</button>
+          <button class="filter" data-filter="disclosure" role="tab" aria-selected="false">Disclosures</button>
+          <button class="filter" data-filter="writeup" role="tab" aria-selected="false">CTF Write-Ups</button>
+        </div>
+
+        <div class="projects" id="projectsGrid"><!-- rendered by app.js --></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="scene">
+      <div class="scene__inner">
+        <header class="section-head reveal">
+          <span class="section-head__num mono">04</span>
+          <h2>Secure Contact</h2>
+          <span class="section-head__rule"></span>
+        </header>
+
+        <div class="contact">
+          <form class="card contact__form reveal" id="contactForm" novalidate>
+            <div class="field">
+              <label for="cf-name" class="mono">name</label>
+              <input id="cf-name" name="name" type="text" autocomplete="name" required placeholder="Jane Doe" />
+            </div>
+            <div class="field">
+              <label for="cf-email" class="mono">email</label>
+              <input id="cf-email" name="email" type="email" autocomplete="email" required placeholder="jane@company.com" />
+            </div>
+            <div class="field">
+              <label for="cf-msg" class="mono">message</label>
+              <textarea id="cf-msg" name="message" rows="5" required placeholder="Scope, timeline, or just a hello…"></textarea>
+            </div>
+            <button type="submit" class="btn btn--crimson btn--block">
+              <svg class="ico" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>
+              Transmit message
+            </button>
+          </form>
+
+          <aside class="contact__side reveal">
+            <p class="contact__lede">Prefer encrypted mail for anything sensitive. My PGP key is one click away.</p>
+            <div class="contact__actions">
+              <a href="assets/cv.pdf" download class="btn btn--ghost btn--block">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>
+                Download PDF CV
+              </a>
+              <button class="btn btn--ghost btn--block" data-action="copy-pgp">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg>
+                Copy PGP Public Key
+              </button>
+            </div>
+            <dl class="contact__meta mono">
+              <div><dt>fingerprint</dt><dd id="pgpFp"></dd></div>
+              <div><dt>email</dt><dd><a id="mailLink" href="#"></a></dd></div>
+              <div><dt>links</dt><dd class="socials" id="socials"></dd></div>
+            </dl>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer mono">
+      <span>© <span id="year"></span> Serhat — all systems nominal.</span>
+      <span>Press <kbd><span class="mod-key">Ctrl</span>K</kbd> to navigate · <button class="link-btn" data-mode="terminal">enter terminal</button></span>
+    </footer>
+  </main>
+
+  <!-- ============ TERMINAL MODE ============ -->
+  <section id="terminal" class="terminal" aria-label="Terminal mode" hidden>
+    <div class="terminal__window">
+      <div class="terminal__bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="terminal__title mono">guest@serhat: ~</span>
+      </div>
+      <div class="terminal__body mono" id="termOut" aria-live="polite"></div>
+      <form class="terminal__prompt mono" id="termForm" autocomplete="off">
+        <label for="termIn"><span class="t-user">guest@serhat</span>:<span class="t-path">~</span>$</label>
+        <input id="termIn" type="text" spellcheck="false" autocapitalize="off" aria-label="Terminal command" />
+      </form>
+      <div class="terminal__chips" id="termChips"></div>
+    </div>
+  </section>
+
+  <!-- ============ COMMAND PALETTE ============ -->
+  <div class="overlay palette" id="palette" hidden>
+    <div class="palette__box" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette__search">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="paletteIn" type="text" placeholder="Jump to a section, open a write-up, run an action…" aria-label="Search commands" autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <ul class="palette__list" id="paletteList" role="listbox"></ul>
+      <div class="palette__foot mono"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> select</span></div>
+    </div>
+  </div>
+
+  <!-- ============ READER MODE ============ -->
+  <div class="overlay reader" id="reader" hidden>
+    <article class="reader__doc" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+      <div class="reader__top">
+        <span class="mono reader__crumb" id="readerCrumb"></span>
+        <button class="icon-btn" id="readerClose" aria-label="Close reader">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="reader__progress"><i id="readerBar"></i></div>
+      <div class="reader__content" id="readerContent"></div>
+    </article>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
