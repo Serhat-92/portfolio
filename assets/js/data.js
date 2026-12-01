@@ -62,6 +62,37 @@ window.SITE = {
     { code: "SKB", name: "Offensive Security Haftası", en: "Offensive Security Week", issuer: "Siber Kulüpler Birliği", date: "Mar 2026", id: "SKB-2026-DWTDK", verify: "https://siberkulupler.com/cert/SKB-2026-DWTDK" },
   ],
 
+  /* CTF write-ups — loaded LIVE from GitHub (raw README table + markdown files).
+     Add a row to the repo README's "Writeups" table and the site picks it up.
+     `remediation` is used when a write-up has no "## Remediation" section of its own.
+     `vectors` optionally overrides the attack-vector tags parsed from the README category. */
+  ctf: {
+    repo: "Serhat-92/ctf-writeups",
+    branch: "main",
+    remediation: {
+      meow: ["Disable Telnet entirely; use SSH with key-based authentication.", "Never allow root logins with a blank or default password.", "Restrict management ports to an admin network or VPN."],
+      fawn: ["Disable anonymous FTP login.", "Replace plain FTP with SFTP/FTPS so credentials and files are encrypted.", "Keep sensitive files out of any publicly reachable file share."],
+      dancing: ["Disable guest / anonymous access to SMB shares.", "Apply least-privilege ACLs to every share and disable SMBv1.", "Block TCP 445 at the network perimeter."],
+      appointment: ["Use parameterised queries / prepared statements for every database call.", "Validate input server-side and return generic login errors.", "Run the application with a least-privilege database account."],
+      sequel: ["Require a strong password for the database root account.", "Bind MySQL/MariaDB to localhost or firewall TCP 3306.", "Create per-application accounts with only the privileges they need."],
+      redeemer: ["Enable authentication (requirepass or Redis 6+ ACLs).", "Bind Redis to localhost and keep protected-mode on.", "Firewall TCP 6379 so it is never internet-facing."],
+      crocodile: ["Disable anonymous FTP and never store credential lists on file shares.", "Rotate every credential that was exposed.", "Protect admin panels with strong auth (MFA) and IP restrictions."],
+      responder: ["Whitelist the values the page parameter may include; never pass user input to include().", "Set allow_url_include=Off and block outbound SMB (TCP 445) egress.", "Enforce strong Administrator passwords, enable SMB signing and restrict WinRM to admin hosts."],
+      three: ["Block public / unauthenticated write access on storage buckets.", "Never use a writable bucket as the web root; separate uploads from served code.", "Disable script execution in upload locations and require auth on the S3 endpoint."],
+    },
+    vectors: {
+      meow: ["Telnet", "Default Creds"],
+      fawn: ["FTP", "Anonymous Login"],
+      dancing: ["SMB", "Anonymous Share"],
+      redeemer: ["Redis", "No Auth"],
+      crocodile: ["FTP", "Credential Leak", "Web Login"],
+      responder: ["RFI", "NTLM Capture", "Hash Cracking", "WinRM"],
+      three: ["Vhost Enum", "AWS S3", "File Upload", "RCE"],
+      appointment: ["Web", "SQL Injection", "Auth Bypass"],
+      sequel: ["MySQL", "No Auth"],
+    },
+  },
+
   /* PGP — set to { fingerprint: "...", key: `-----BEGIN PGP...` } to enable
      the "Copy PGP Public Key" button. null hides it everywhere. */
   pgp: null,

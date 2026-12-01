@@ -116,7 +116,7 @@
   const typeLabel = { lab: "Purple Team Lab", tool: "Security Tool", disclosure: "Disclosure", writeup: "CTF Write-Up" };
   const typePlural = { lab: "Purple Team Labs", tool: "Tools", disclosure: "Disclosures", writeup: "CTF Write-Ups" };
   function renderProjects() {
-    const types = [...new Set(S.projects.map((p) => p.type))];
+    const types = [...new Set([...S.projects.map((p) => p.type), ...(S.ctf ? ["writeup"] : [])])];
     $("#filters").innerHTML = `<button class="filter is-active" data-filter="all" role="tab" aria-selected="true">All</button>` +
       (types.length > 1 ? types.map((t) => `<button class="filter" data-filter="${t}" role="tab" aria-selected="false">${typePlural[t] || t}</button>`).join("") : "");
     $("#filters").hidden = types.length < 2;
@@ -172,8 +172,10 @@
     const step = (t) => { const p = clamp((t - t0) / dur, 0, 1); el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))).toLocaleString("en-US"); if (p < 1) requestAnimationFrame(step); };
     reduceMotion ? (el.textContent = end.toLocaleString("en-US")) : requestAnimationFrame(step);
   }
+  let io;
+  const observeReveal = (el) => io && io.observe(el);
   function initReveal() {
-    const io = new IntersectionObserver((entries) => {
+    io = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
         if (!e.isIntersecting) return;
         const el = e.target; el.classList.add("is-in");
@@ -349,7 +351,7 @@
     const cmds = {
       help() {
         L('<span class="t-h">AVAILABLE COMMANDS</span>');
-        [["whoami", "who I am, in one screen"], ["ls projects", "list labs & projects"], ["cat <id>", "read a project case study"], ["cat certs.log", "certifications"],
+        [["whoami", "who I am, in one screen"], ["ls projects", "list labs & projects"], ["ls writeups", "list CTF write-ups (live from GitHub)"], ["cat <id>", "read a project case study"], ["cat certs.log", "certifications"],
           ["stats", "TryHackMe · HTB · GitHub"], ["skills", "tooling & languages"], ["contact", "how to reach me"], ...(S.pgp ? [["pgp", "print & copy PGP public key"]] : []), ["cv", "download PDF CV"],
           ["visual", "return to visual mode"], ["clear", "clear the screen"]]
           .forEach(([c, d]) => L(`  ${cmdBtn(c.replace(" <id>", ""), pad(c, 16))}<span class="t-m">${esc(d)}</span>`));
@@ -363,9 +365,18 @@
         L(""); L(`next → ${cmdBtn("ls projects")}  ${cmdBtn("cat certs.log")}  ${cmdBtn("contact")}`);
       },
       ls(args) {
-        if (args[0] && !/^projects\/?$/.test(args[0])) return L(`<span class="t-c">ls: cannot access '${esc(args[0])}': No such file or directory</span>`);
-        L(`<span class="t-m">total ${S.projects.length}</span>`);
-        S.projects.forEach((p) => L(`<span class="t-m">${pad(p.type, 11)}</span> ${cmdBtn("cat " + p.id, pad(p.id, 22))} ${esc(p.title)}`));
+        const target = (args[0] || "").replace(/\/$/, "");
+        if (target && !["projects", "writeups"].includes(target)) return L(`<span class="t-c">ls: cannot access '${esc(args[0])}': No such file or directory</span>`);
+        const ctf = window.CTF ? window.CTF.list() : [];
+        if (target !== "writeups") {
+          L(`<span class="t-m"># projects — total ${S.projects.length}</span>`);
+          S.projects.forEach((p) => L(`<span class="t-m">${pad(p.type, 11)}</span> ${cmdBtn("cat " + p.id, pad(p.id, 22))} ${esc(p.title)}`));
+        }
+        if (target !== "projects") {
+          if (!ctf.length) return L(`<span class="t-m"># writeups — still loading from GitHub, try again in a second</span>`);
+          L(`<span class="t-m"># writeups — total ${ctf.length} · source: github.com/${esc(S.ctf.repo)}</span>`);
+          ctf.forEach((w) => L(`<span class="t-m">${pad(w.os, 11)}</span> ${cmdBtn("cat " + w.slug, pad(w.slug, 22))} ${esc(w.room)} <span class="t-m">· ${esc(w.platform)} · ${esc(w.difficulty)} · ${w.vectors.map(esc).join(", ")}</span>`));
+        }
       },
       cat(args) {
         const a = (args[0] || "").replace(/^projects\//, "");
@@ -376,6 +387,7 @@
           return;
         }
         const p = S.projects.find((x) => x.id === a);
+        if (!p && window.CTF?.get(a)) return window.CTF.termCat(a, L, out);
         if (!p) return L(`<span class="t-c">cat: ${esc(a)}: No such file</span> — run ${cmdBtn("ls projects")}`);
         L(`<span class="t-h">${esc(p.title)}</span>  <span class="t-m">[${p.type}] ${esc(p.meta || "")}</span>`);
         L(esc(p.summary)); L(`<span class="t-m">tags:</span> ${p.tags.map(esc).join(", ")}`);
@@ -443,7 +455,7 @@
       out.scrollTop = out.scrollHeight;
     }
 
-    const completions = () => [...Object.keys(cmds), "ls projects", "cat certs.log", ...S.projects.map((p) => "cat " + p.id)];
+    const completions = () => [...Object.keys(cmds), "ls projects", "ls writeups", "cat certs.log", ...S.projects.map((p) => "cat " + p.id), ...(window.CTF ? window.CTF.list().map((w) => "cat " + w.slug) : [])];
     inp.addEventListener("keydown", (e) => {
       if (e.key === "ArrowUp") { e.preventDefault(); if (hi > 0) inp.value = hist[--hi]; }
       else if (e.key === "ArrowDown") { e.preventDefault(); hi = Math.min(hist.length, hi + 1); inp.value = hist[hi] || ""; }
@@ -456,7 +468,7 @@
     });
     $("#termForm").addEventListener("submit", (e) => { e.preventDefault(); run(inp.value); inp.value = ""; });
     out.addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) { run(b.dataset.cmd); if (finePointer) inp.focus(); } });
-    $("#termChips").innerHTML = ["whoami", "ls projects", "cat certs.log", "stats", "skills", "contact", "cv", "clear"].map((c) => `<button data-cmd="${c}">${c}</button>`).join("");
+    $("#termChips").innerHTML = ["whoami", "ls projects", "ls writeups", "cat certs.log", "stats", "skills", "contact", "cv", "clear"].map((c) => `<button data-cmd="${c}">${c}</button>`).join("");
     $("#termChips").addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) run(b.dataset.cmd); });
     $("#terminal").addEventListener("click", (e) => { if (finePointer && !e.target.closest("a, button, input") && !getSelection().toString()) inp.focus(); });
 
@@ -490,7 +502,17 @@
       if (window.Prism) Prism.highlightAllUnder(content);
       $("#readerClose").focus();
     }
-    function close() { el.hidden = true; document.body.style.overflow = ""; lastFocus?.focus?.(); }
+    function show({ crumb, html, onReady }) {
+      lastFocus = document.activeElement;
+      $("#readerCrumb").textContent = crumb;
+      content.innerHTML = html;
+      el.hidden = false; el.scrollTop = 0; bar.style.width = "0";
+      document.body.style.overflow = "hidden";
+      if (window.Prism) Prism.highlightAllUnder(content);
+      onReady?.(content, el);
+      $("#readerClose").focus({ preventScroll: true });
+    }
+    function close() { el.hidden = true; document.body.style.overflow = ""; el.dispatchEvent(new Event("reader:close")); lastFocus?.focus?.(); }
     el.addEventListener("scroll", () => { const m = el.scrollHeight - el.clientHeight; bar.style.width = (m > 0 ? (el.scrollTop / m) * 100 : 100) + "%"; });
     el.addEventListener("click", async (e) => {
       if (e.target === el) return close();
@@ -499,7 +521,7 @@
       if (await copy(code)) { b.classList.add("is-done"); b.lastChild.textContent = "copied"; setTimeout(() => { b.classList.remove("is-done"); b.lastChild.textContent = "copy"; }, 1600); }
     });
     $("#readerClose").addEventListener("click", close);
-    return { open, close, get isOpen() { return !el.hidden; } };
+    return { open, show, close, get isOpen() { return !el.hidden; } };
   })();
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-read]"); if (b) reader.open(b.dataset.read); });
 
@@ -516,6 +538,7 @@
         { g: "Navigate", label: "Projects & Write-Ups", icon: ICON.hash, run: go("projects"), hint: "#projects" },
         { g: "Navigate", label: "Secure Contact", icon: ICON.hash, run: go("contact"), hint: "#contact" },
         ...S.projects.filter((p) => p.body).map((p) => ({ g: "Case studies", label: p.title, icon: ICON.writeup, run: () => reader.open(p.id), hint: p.meta })),
+        ...(window.CTF ? window.CTF.list().map((w) => ({ g: "CTF write-ups", label: `${w.room} — ${w.platform}`, icon: ICON.writeup, run: () => window.CTF.open(w.slug), hint: w.difficulty })) : []),
         ...(S.pgp ? [{ g: "Actions", label: "Copy PGP public key", icon: ICON.key, run: copyPGP }] : []),
         { g: "Actions", label: "Download PDF CV", icon: ICON.down, run: downloadCV },
         { g: "Actions", label: "Copy email address", icon: ICON.mail, run: async () => toast((await copy(S.email)) ? "Email copied" : "Copy failed", false) },
@@ -577,6 +600,9 @@
     toast("Opening your mail client…"); f.reset();
   });
   $$("[data-action='copy-pgp']").forEach((b) => b.addEventListener("click", copyPGP));
+
+  /* ---------------- Public API for add-on modules (ctf.js) ---------------- */
+  window.APP = { S, $, $$, esc, ICON, copy, toast, observeReveal, reader, reduceMotion, finePointer, get mode() { return mode; }, setMode };
 
   /* ---------------- Boot ---------------- */
   renderStats(); renderProjects(); renderContact();
