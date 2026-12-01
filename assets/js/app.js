@@ -198,7 +198,7 @@
     requestAnimationFrame(() => {
       ticking = false;
       if (document.body.classList.contains("mode-terminal")) return;
-      const vh = innerHeight, y = scrollY, small = innerWidth < 600;
+      const vh = innerHeight, y = scrollY;
       nav.classList.toggle("is-scrolled", y > 20);
       let current = "";
       scenes.forEach((sc) => {
@@ -215,55 +215,67 @@
         const ty = (1 - e) * 60 - exit * 40;
         inner.style.transform = (enter >= 1 && exit <= 0) ? "" : `translate3d(0,${ty}px,0) scale(${scale.toFixed(4)})`;
         inner.style.opacity = op >= 0.999 ? "" : op.toFixed(3);
-        inner.style.filter = (!small && exit > 0.01) ? `blur(${(exit * 6).toFixed(2)}px)` : "";
       });
       navLinks.forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === "#" + current));
       if (!reduceMotion) parallax.forEach((el) => (el.style.transform = `translate3d(0,${(y * +el.dataset.speed).toFixed(1)}px,0)`));
     });
   }
 
-  /* ---------------- Fog / particle canvas ---------------- */
+  /* ---------------- Particle canvas (lightweight) ----------------
+     The mist is a static CSS layer (#mist). The canvas only draws a few dozen
+     tiny squares at half resolution, capped at 30 fps, and pauses whenever it
+     can't be seen (hidden tab, overlay open, terminal mode). If the device
+     still can't keep up, it switches the whole page to lite mode. */
   const fog = (() => {
-    const cv = $("#fog"), ctx = cv.getContext("2d");
-    let w, h, dpr, lastW, lastH, parts = [], mists = [], raf = null, mx = 0.5, my = 0.5;
+    const cv = $("#fog"), ctx = cv.getContext("2d", { alpha: true });
+    const SCALE = 0.5, FPS_MS = 1000 / 30;
+    let w, h, lastW, lastH, parts = [], raf = null, mx = 0.5, my = 0.5, lastT = 0, paused = 0;
+    let probe = { n: 0, slow: 0 }, lite = false;
     function resize() {
-      dpr = Math.min(devicePixelRatio || 1, 1.5); lastW = innerWidth; lastH = innerHeight;
-      w = cv.width = Math.max(1, innerWidth) * dpr; h = cv.height = Math.max(1, innerHeight) * dpr;
-      const n = Math.round(clamp((innerWidth * innerHeight) / 14000, 30, 110));
-      parts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, z: Math.random() * 0.8 + 0.2, vx: (Math.random() - .5) * .15, vy: -Math.random() * .25 - .05, red: Math.random() < 0.12 }));
-      mists = Array.from({ length: 6 }, (_, i) => ({ x: Math.random() * w, y: h * (0.3 + Math.random() * 0.8), r: (Math.random() * .35 + .35) * Math.max(w, h), s: (Math.random() * .2 + .05) * (i % 2 ? 1 : -1), red: i === 0 || i === 3 }));
+      lastW = innerWidth; lastH = innerHeight;
+      w = cv.width = Math.max(1, Math.round(innerWidth * SCALE)); h = cv.height = Math.max(1, Math.round(innerHeight * SCALE));
+      const n = Math.round(clamp((innerWidth * innerHeight) / 30000, 20, 60));
+      parts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, z: Math.random() * 0.8 + 0.2, vx: (Math.random() - .5) * .08, vy: -Math.random() * .14 - .03, red: Math.random() < 0.12 }));
     }
-    function frame() {
-      if (lastW !== innerWidth || lastH !== innerHeight) resize();
+    function draw() {
       ctx.clearRect(0, 0, w, h);
-      const sy = scrollY * 0.15 * dpr;
-      mists.forEach((m) => {
-        m.x += m.s * dpr; if (m.x - m.r > w) m.x = -m.r; if (m.x + m.r < 0) m.x = w + m.r;
-        const g = ctx.createRadialGradient(m.x, m.y - sy % h, 0, m.x, m.y - sy % h, m.r);
-        g.addColorStop(0, m.red ? "rgba(139,0,0,0.07)" : "rgba(161,161,170,0.045)");
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      });
-      const ox = (mx - .5) * 30 * dpr, oy = (my - .5) * 30 * dpr;
-      parts.forEach((p) => {
-        p.x += p.vx * dpr; p.y += p.vy * dpr * p.z;
-        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-        if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
-        const x = p.x + ox * p.z, y = (p.y - sy * p.z) % h; const yy = y < 0 ? y + h : y;
-        ctx.beginPath(); ctx.arc(x, yy, p.z * 1.3 * dpr, 0, Math.PI * 2);
-        ctx.fillStyle = p.red ? `rgba(220,20,60,${0.35 * p.z})` : `rgba(228,228,231,${0.28 * p.z})`;
-        ctx.fill();
-      });
-      raf = requestAnimationFrame(frame);
+      const sy = scrollY * 0.15 * SCALE, ox = (mx - .5) * 15, oy = (my - .5) * 15;
+      for (const p of parts) {
+        p.x += p.vx; p.y += p.vy * p.z;
+        if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
+        if (p.x < -4) p.x = w + 4; else if (p.x > w + 4) p.x = -4;
+        let y = (p.y - sy * p.z + oy * p.z) % h; if (y < 0) y += h;
+        const s = p.z * 1.4;
+        ctx.fillStyle = p.red ? `rgba(220,20,60,${0.4 * p.z})` : `rgba(228,228,231,${0.3 * p.z})`;
+        ctx.fillRect(p.x + ox * p.z, y, s, s);
+      }
     }
-    addEventListener("resize", resize);
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      const dt = t - lastT;
+      if (dt < FPS_MS) return;
+      // adaptive: if the page is struggling (long gaps between frames while visible), go lite
+      if (lastT && probe.n < 90) { probe.n++; if (dt > 70) probe.slow++; if (probe.n === 90 && probe.slow > 30) enableLite(true); }
+      lastT = t;
+      if (lastW !== innerWidth || lastH !== innerHeight) resize();
+      draw();
+    }
+    // auto-detected lite is per visit; a manual choice (palette) is remembered
+    function enableLite(auto) { lite = true; stop(); document.body.classList.add("perf-lite"); if (!auto) store.set("perf", "lite"); }
+    function canRun() { return !raf && !lite && !paused && !reduceMotion && !document.hidden && !document.body.classList.contains("mode-terminal"); }
+    function start() { if (canRun()) { lastT = 0; raf = requestAnimationFrame(frame); } }
+    function stop() { cancelAnimationFrame(raf); raf = null; }
+    function pause() { paused++; stop(); }
+    function resume() { paused = Math.max(0, paused - 1); start(); }
+    addEventListener("resize", () => { if (!raf) resize(); });
     addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; }, { passive: true });
     document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-    function start() { if (raf || reduceMotion || document.body.classList.contains("mode-terminal")) return; frame(); }
-    function stop() { cancelAnimationFrame(raf); raf = null; }
     resize();
-    if (reduceMotion) { frame(); stop(); } // draw a single static frame
-    return { start, stop };
+    // weak hardware or user preference → lite from the start
+    const weak = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2 || navigator.connection?.saveData;
+    if (store.get("perf") === "lite" || weak) { lite = true; document.body.classList.add("perf-lite"); }
+    else if (reduceMotion) draw();
+    return { start, stop, pause, resume, get lite() { return lite; }, enableLite, disableLite() { lite = false; store.set("perf", ""); document.body.classList.remove("perf-lite"); probe = { n: 90, slow: 0 }; start(); } };
   })();
 
   /* ---------------- Cursor + card spotlight ---------------- */
@@ -274,18 +286,31 @@
     addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
       x = e.clientX; y = e.clientY;
-      if (!active) { active = true; document.body.classList.add("has-cursor"); loop(); }
+      if (!active) { active = true; document.body.classList.add("has-cursor"); }
+      wake();
       dot.style.transform = `translate3d(${x}px,${y}px,0)`;
     }, { passive: true });
     document.addEventListener("mouseleave", () => document.body.classList.remove("has-cursor"));
     document.addEventListener("mouseenter", () => active && document.body.classList.add("has-cursor"));
-    function loop() { rx += (x - rx) * 0.18; ry += (y - ry) * 0.18; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; requestAnimationFrame(loop); }
+    let looping = false;
+    function loop() {
+      rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
+      ring.style.transform = `translate3d(${rx}px,${ry}px,0)`;
+      if (Math.abs(x - rx) + Math.abs(y - ry) > 0.3) requestAnimationFrame(loop); else looping = false;
+    }
+    const wake = () => { if (!looping) { looping = true; requestAnimationFrame(loop); } };
     document.addEventListener("pointerover", (e) => ring.classList.toggle("is-hover", !!e.target.closest("a, button, .card, input, textarea, [role=option]")));
   }
+  let spotPending = null;
   document.addEventListener("pointermove", (e) => {
-    const c = e.target.closest?.(".card"); if (!c) return;
-    const r = c.getBoundingClientRect();
-    c.style.setProperty("--mx", `${e.clientX - r.left}px`); c.style.setProperty("--my", `${e.clientY - r.top}px`);
+    if (spotPending) { spotPending = e; return; }
+    spotPending = e;
+    requestAnimationFrame(() => {
+      const ev = spotPending; spotPending = null;
+      const c = ev.target.closest?.(".card"); if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", `${ev.clientX - r.left}px`); c.style.setProperty("--my", `${ev.clientY - r.top}px`);
+    });
   }, { passive: true });
 
   /* ---------------- Ambient sound (generated, no file) ---------------- */
@@ -484,9 +509,9 @@
     let lastFocus;
     function open(id) {
       const p = S.projects.find((x) => x.id === id && x.body); if (!p) return;
-      lastFocus = document.activeElement;
-      $("#readerCrumb").textContent = `~/${p.type === "writeup" ? "writeups" : "labs"}/${p.id}.md`;
-      content.innerHTML = `
+      show({
+        crumb: `~/${p.type === "writeup" ? "writeups" : "labs"}/${p.id}.md`,
+        html: `
         <h1 id="readerTitle">${esc(p.title)}</h1>
         <div class="reader__meta"><span>${esc(p.date || "")}</span><span>${esc(p.difficulty || "")}</span><span>${esc(p.meta)}</span>${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
         ${p.body.map((b) => {
@@ -496,23 +521,21 @@
           if (b.t === "ul") return `<ul>${b.v.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
           if (b.t === "code") return `<div class="codeblock"><div class="codeblock__bar"><span>${esc(b.lang)}</span><button class="copy-btn">${ICON.copy}<span>copy</span></button></div><pre class="language-${esc(b.lang)}"><code class="language-${esc(b.lang)}">${esc(b.v)}</code></pre></div>`;
           return "";
-        }).join("")}`;
-      el.hidden = false; el.scrollTop = 0; bar.style.width = "0";
-      document.body.style.overflow = "hidden";
-      if (window.Prism) Prism.highlightAllUnder(content);
-      $("#readerClose").focus();
+        }).join("")}`,
+      });
     }
     function show({ crumb, html, onReady }) {
       lastFocus = document.activeElement;
       $("#readerCrumb").textContent = crumb;
       content.innerHTML = html;
+      if (el.hidden) fog.pause();
       el.hidden = false; el.scrollTop = 0; bar.style.width = "0";
       document.body.style.overflow = "hidden";
       if (window.Prism) Prism.highlightAllUnder(content);
       onReady?.(content, el);
       $("#readerClose").focus({ preventScroll: true });
     }
-    function close() { el.hidden = true; document.body.style.overflow = ""; el.dispatchEvent(new Event("reader:close")); lastFocus?.focus?.(); }
+    function close() { if (el.hidden) return; el.hidden = true; fog.resume(); document.body.style.overflow = ""; el.dispatchEvent(new Event("reader:close")); lastFocus?.focus?.(); }
     el.addEventListener("scroll", () => { const m = el.scrollHeight - el.clientHeight; bar.style.width = (m > 0 ? (el.scrollTop / m) * 100 : 100) + "%"; });
     el.addEventListener("click", async (e) => {
       if (e.target === el) return close();
@@ -544,6 +567,7 @@
         { g: "Actions", label: "Copy email address", icon: ICON.mail, run: async () => toast((await copy(S.email)) ? "Email copied" : "Copy failed", false) },
         { g: "Actions", label: mode === "visual" ? "Switch to Terminal mode" : "Switch to Visual mode", icon: mode === "visual" ? ICON.term : ICON.eye, run: () => setMode(mode === "visual" ? "terminal" : "visual") },
         { g: "Actions", label: "Toggle ambient sound", icon: ICON.sound, run: sound.toggle },
+        { g: "Actions", label: fog.lite ? "Turn background effects on" : "Turn background effects off (lite mode)", icon: ICON.eye, run: () => { fog.lite ? fog.disableLite() : fog.enableLite(); toast(fog.lite ? "Lite mode on — background effects off" : "Background effects on"); } },
       ];
     }
     function render() {
@@ -559,8 +583,8 @@
       list.innerHTML = html;
       list.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
     }
-    function open() { lastFocus = document.activeElement; build(); inp.value = ""; idx = 0; render(); el.hidden = false; inp.focus(); }
-    function close(restore = true) { el.hidden = true; if (restore) lastFocus?.focus?.(); }
+    function open() { lastFocus = document.activeElement; build(); inp.value = ""; idx = 0; render(); if (el.hidden) fog.pause(); el.hidden = false; inp.focus(); }
+    function close(restore = true) { if (el.hidden) return; el.hidden = true; fog.resume(); if (restore) lastFocus?.focus?.(); }
     function exec(i) { const it = filtered[i]; if (!it) return; close(false); it.run(); }
     inp.addEventListener("input", () => { idx = 0; render(); });
     inp.addEventListener("keydown", (e) => {
