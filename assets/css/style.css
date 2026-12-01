@@ -127,8 +127,11 @@ body.perf-lite .glow, body.perf-lite .grain { display: none; }
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .05em .14em 0; margin-bottom: -.14em; }
 .wi { display: inline-block; transform: translate3d(0, 115%, 0); transition: transform 1.5s var(--ease); transition-delay: calc(var(--i, 0) * 55ms); }
 .is-in .wi { transform: none; }
-.reveal { opacity: 0; transform: translate3d(0, 34px, 0); clip-path: inset(0 0 100% 0); transition: opacity 1.4s var(--ease), transform 1.6s var(--ease), clip-path 1.6s var(--ease); transition-delay: var(--d, 0s); }
-.reveal.is-in { opacity: 1; transform: none; clip-path: inset(-10% -10% -10% -10%); }
+/* NOTE: never clip the hidden state - a fully clipped element counts as invisible to
+   IntersectionObserver and would never be revealed. Opacity + transform only. */
+.reveal { opacity: 0; transform: translate3d(0, 40px, 0); transition: opacity 1.4s var(--ease), transform 1.6s var(--ease); transition-delay: var(--d, 0s); }
+.reveal.is-in { opacity: 1; transform: none; }
+.no-io .reveal { opacity: 1; transform: none; }
 
 /* ---------- Hero ---------- */
 .hero { min-height: 100vh; min-height: 100svh; padding-top: calc(var(--nav-h) + 4vh); padding-bottom: 0; display: flex; flex-direction: column; }
@@ -531,6 +534,6 @@ body.mode-terminal.has-cursor, body.mode-terminal.has-cursor * { cursor: auto; }
 .about__facts dd { margin: 0; color: var(--ink); font: 400 18px/1.35 var(--f-serif); }
 @media (max-width: 600px) { .about__facts > div { grid-template-columns: 1fr; gap: 4px; } }
 /* translated pages: headings are whole sentences again, no word masks */
-.is-translated .reveal { opacity: 1; transform: none; clip-path: none; }
+.is-translated .reveal { opacity: 1; transform: none; }
 .nav__links a, .brand__name, .mode-switch__btn { white-space: nowrap; }
 @media (max-width: 1020px) { .nav__links { display: none; } }

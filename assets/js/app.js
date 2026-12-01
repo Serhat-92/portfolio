@@ -176,18 +176,24 @@
     reduceMotion ? (el.textContent = end.toLocaleString("en-US")) : requestAnimationFrame(step);
   }
   let io;
-  const observeReveal = (el) => io && io.observe(el);
+  const observeReveal = (el) => { if (io) io.observe(el); else el.classList.add("is-in"); };
+  function showEl(el) {
+    if (el.classList.contains("is-in")) return;
+    el.classList.add("is-in");
+    $$("[data-count]", el).forEach(countUp);
+    $$("[data-w]", el).forEach((b) => (b.style.width = b.dataset.w + "%"));
+    if (io) io.unobserve(el);
+  }
   function initReveal() {
-    io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        const el = e.target; el.classList.add("is-in");
-        $$("[data-count]", el).forEach(countUp);
-        $$("[data-w]", el).forEach((b) => (b.style.width = b.dataset.w + "%"));
-        io.unobserve(el);
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    if (!("IntersectionObserver" in window)) { document.documentElement.classList.add("no-io"); io = null; return; }
+    io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) showEl(e.target); }),
+      { threshold: 0, rootMargin: "0px 0px -6% 0px" });
     $$(".reveal, [data-words]").forEach((el) => io.observe(el));
+    // safety net: anything above the fold or already scrolled past is shown, whatever the observer does
+    const sweep = () => $$(".reveal:not(.is-in), [data-words]:not(.is-in)").forEach((el) => { if (el.getBoundingClientRect().top < innerHeight * 0.96) showEl(el); });
+    let pending = false;
+    addEventListener("scroll", () => { if (!pending) { pending = true; setTimeout(() => { pending = false; sweep(); }, 250); } }, { passive: true });
+    setTimeout(sweep, 1200);
   }
 
   /* ---------------- Scrollytelling depth ---------------- */
