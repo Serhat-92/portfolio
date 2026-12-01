@@ -140,7 +140,7 @@
           <span class="ctf__platform">${esc(w.platform)}</span>
           <span class="diff ${diffClass(w.difficulty)}">${esc(w.difficulty)}</span>
         </div>
-        <h3 class="ctf__title" data-scramble>${esc(w.room)}</h3>
+        <h3 class="ctf__title" data-scramble translate="no">${esc(w.room)}</h3>
         <p class="ctf__sum" data-sum>${esc(w.category)}</p>
         <ul class="tags ctf__tags">${w.vectors.map((v) => `<li data-scramble>${esc(v)}</li>`).join("")}</ul>
         <ol class="apath" data-apath aria-label="Attack path">
@@ -254,7 +254,7 @@
           ${w.tier ? `<span class="ctf__platform">Tier ${esc(w.tier)}</span>` : ""}
           ${rooted ? `<span class="wr-flag">⚑ FLAG SUBMITTED</span>` : ""}
         </div>
-        <h1 id="readerTitle">${esc(d.title || w.room)}</h1>
+        <h1 id="readerTitle" translate="no">${esc(d.title || w.room)}</h1>
         <ul class="tags">${w.vectors.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>
         <div class="wr-tabs" role="tablist" aria-label="Write-up view">
           <button role="tab" aria-selected="true" data-tab="walk">Full Technical Walkthrough</button>

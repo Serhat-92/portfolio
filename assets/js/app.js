@@ -235,7 +235,9 @@
   })();
 
   /* ---------------- Word splitting for mask reveals ---------------- */
+  const splitOriginals = new Map();
   function splitWords(root) {
+    if (!splitOriginals.has(root)) splitOriginals.set(root, root.innerHTML);
     let i = 0;
     const walk = (node) => {
       [...node.childNodes].forEach((n) => {
@@ -373,7 +375,7 @@
     const hist = []; let hi = 0, booted = false;
     const writeups = S.projects.filter((p) => p.type === "writeup");
     const L = (html = "") => { const p = document.createElement("p"); p.className = "t-line"; p.innerHTML = html; out.appendChild(p); };
-    const cmdBtn = (c, label = c) => `<button class="t-link" data-cmd="${esc(c)}">${esc(label)}</button>`;
+    const cmdBtn = (c, label = c) => `<button class="t-link" data-cmd="${esc(c)}" translate="no">${esc(label)}</button>`;
     const strip = (s) => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
     const pad = (s, n) => String(s).padEnd(n, " ");
 
@@ -389,6 +391,7 @@
       whoami() {
         L(`<span class="t-h">${esc(S.fullName.toUpperCase())}</span> <span class="t-m">— ${esc(S.role)}</span>`);
         L(`<span class="t-m">location:</span> ${esc(S.location)}`);
+        if (S.education) L(`<span class="t-m">education:</span> ${esc(S.education.degree)} — <span translate="no">${esc(S.education.school)}</span> (${esc(S.education.status)})`);
         L(`<span class="t-m">focus:</span>    ${S.domains.map(esc).join(" · ")}`);
         L(""); S.bio.forEach((b) => L(esc(b)));
         L(""); L(`next → ${cmdBtn("ls projects")}  ${cmdBtn("cat certs.log")}  ${cmdBtn("contact")}`);
@@ -471,7 +474,7 @@
 
     function run(raw, echo = true) {
       const line = raw.trim();
-      if (echo) L(`<span class="t-user">guest@serhat</span>:<span class="t-path">~</span>$ <span class="t-cmd">${esc(line)}</span>`);
+      if (echo) L(`<span translate="no"><span class="t-user">guest@serhat</span>:<span class="t-path">~</span>$ <span class="t-cmd">${esc(line)}</span></span>`);
       if (!line) return;
       hist.push(line); hi = hist.length;
       let expanded = line;
@@ -629,12 +632,48 @@
   });
   $$("[data-action='copy-pgp']").forEach((b) => b.addEventListener("click", copyPGP));
 
+  /* ---------------- Machine-translation safety ----------------
+     Browser translators (Chrome/Google, Edge, Firefox, Safari) translate each text
+     node on its own. Word-split headings would be translated word by word and lose
+     their meaning, so as soon as a translation is detected the headings are put back
+     together as whole sentences. Technical tokens (commands, box names, tool names,
+     IDs, official certificate titles, code) are marked translate="no". */
+  const NO_TRANSLATE = [
+    "code", "pre", "kbd", ".codeblock", ".tags", ".ctf__title", ".wr-head h1", ".project h3", ".cert h4", ".cert__badge", ".cert__meta",
+    ".stat__big", ".stat__rows dd", ".stat__link", ".repo-list", ".apath", ".ctf__os span", ".ctf__platform", ".diff", ".wr-flag",
+    ".t-cmd", ".t-link", ".t-user", ".t-path", "[data-cmd]", ".reader__meta", ".wr-src a", ".contact__meta dd", ".socials", ".brand",
+  ].join(",");
+  function protect(rootEl) {
+    if (rootEl.nodeType !== 1) return;
+    if (rootEl.matches(NO_TRANSLATE)) rootEl.setAttribute("translate", "no");
+    rootEl.querySelectorAll(NO_TRANSLATE).forEach((el) => el.setAttribute("translate", "no"));
+  }
+  protect(document.body);
+  new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach(protect))).observe(document.body, { childList: true, subtree: true });
+
+  let translated = false;
+  function unsplitForTranslation() {
+    if (translated) return;
+    translated = true;
+    document.documentElement.classList.add("is-translated");
+    splitOriginals.forEach((html, el) => { el.innerHTML = html; el.classList.add("is-in"); });
+  }
+  const looksTranslated = () => {
+    const h = document.documentElement;
+    return /translated-(ltr|rtl)/.test(h.className) || (h.lang && !/^en\b/i.test(h.lang)) || !!document.querySelector("font[style*='vertical-align'], [_msttexthash]");
+  };
+  new MutationObserver(() => { if (looksTranslated()) unsplitForTranslation(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["class", "lang"] });
+  new MutationObserver((muts, obs) => {
+    if (muts.some((m) => [...m.addedNodes].some((n) => n.nodeName === "FONT")) || document.querySelector("[_msttexthash]")) { unsplitForTranslation(); obs.disconnect(); }
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["_msttexthash"] });
+
   /* ---------------- Public API for add-on modules (ctf.js) ---------------- */
   window.APP = { S, $, $$, esc, ICON, copy, toast, observeReveal, reader, reduceMotion, finePointer, get mode() { return mode; }, setMode };
 
   /* ---------------- Boot ---------------- */
   renderStats(); renderProjects(); renderContact();
-  splitName(); initFilters(); initReveal(); initCursor();
+  splitName(); if (looksTranslated()) unsplitForTranslation(); initFilters(); initReveal(); initCursor();
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", onScroll);
   const qMode = new URLSearchParams(location.search).get("mode");

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,14 +39,14 @@
         <rect class="m-node m-node--c" x="18.9" y="16.4" width="2.2" height="2.2"/>
         <path class="m-finial" d="M20 1.5V-1"/>
       </svg>
-      <span class="brand__name"><b>Y.S.</b> Tümtürk</span>
+      <span class="brand__name" translate="no"><b>Y.S.</b> Tümtürk</span>
     </a>
 
     <nav class="nav__links" aria-label="Sections">
-      <a href="#about" data-nav><i>I</i>Doctrine</a>
-      <a href="#stats" data-nav><i>II</i>Credentials</a>
-      <a href="#projects" data-nav><i>III</i>Field Logs</a>
-      <a href="#contact" data-nav><i>IV</i>Channel</a>
+      <a href="#about" data-nav><i translate="no">I</i>Doctrine</a>
+      <a href="#stats" data-nav><i translate="no">II</i>Credentials</a>
+      <a href="#projects" data-nav><i translate="no">III</i>Field Logs</a>
+      <a href="#contact" data-nav><i translate="no">IV</i>Channel</a>
     </nav>
 
     <div class="nav__actions">
@@ -71,12 +71,12 @@
     <section id="hero" class="scene hero">
       <div class="scene__inner hero__grid">
         <div class="hero__meta label">
-          <span class="reveal">N° 001 — Dossier</span>
-          <span class="reveal" style="--d:.08s">Ankara, TR · 39.93° N 32.86° E</span>
+          <span class="reveal"><span translate="no">N° 001</span> — Dossier</span>
+          <span class="reveal" style="--d:.08s" translate="no">Ankara, TR · 39.93° N 32.86° E</span>
           <span class="reveal status" style="--d:.16s"><i class="pulse"></i>Open to opportunities</span>
         </div>
 
-        <h1 class="hero__name" aria-label="Yusuf Serhat Tümtürk">
+        <h1 class="hero__name" aria-label="Yusuf Serhat Tümtürk" translate="no">
           <span class="hero__pre label reveal" aria-hidden="true">Yusuf —</span>
           <span class="hero__line" aria-hidden="true"><span class="hero__word" data-split>Serhat</span></span>
           <span class="hero__line hero__line--2" aria-hidden="true"><em class="hero__word" data-split>Tümtürk</em></span>
@@ -109,10 +109,10 @@
       </div>
 
       <nav class="hero__index label" aria-label="Contents">
-        <a href="#about" data-nav><i>I</i> Doctrine</a>
-        <a href="#stats" data-nav><i>II</i> Credentials</a>
-        <a href="#projects" data-nav><i>III</i> Field Logs</a>
-        <a href="#contact" data-nav><i>IV</i> Secure Channel</a>
+        <a href="#about" data-nav><i translate="no">I</i> Doctrine</a>
+        <a href="#stats" data-nav><i translate="no">II</i> Credentials</a>
+        <a href="#projects" data-nav><i translate="no">III</i> Field Logs</a>
+        <a href="#contact" data-nav><i translate="no">IV</i> Secure Channel</a>
         <span class="hero__scroll">Scroll <i></i></span>
       </nav>
     </section>
@@ -121,35 +121,41 @@
     <section id="about" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal">I // Doctrine</span>
+          <span class="section-head__num label reveal"><span translate="no">I //</span> Doctrine</span>
           <h2 data-words>Break it in the lab, <em>catch it</em> in the logs.</h2>
         </header>
 
         <div class="about">
           <blockquote class="about__quote" data-words>
-            “Security is not a product. It is a <em>discipline</em> — practised in silence, proven under pressure.”
+            “How can a user gain root without being root — and how would I <em>notice it</em> as a defender?”
+            <cite class="label">— The question behind my first purple-team lab</cite>
           </blockquote>
           <div class="about__bio">
-            <p class="reveal">I'm Yusuf Serhat Tümtürk, a cybersecurity practitioner based in Ankara. I learn by building: I pick a MITRE ATT&amp;CK technique, reproduce it end to end in an isolated lab, then write the detection that catches it — and measure how well it works.</p>
-            <p class="reveal" style="--d:.1s">Attack → detect → measure → harden. My labs mix Bash, Go and Python, with auditd and Sigma on the defensive side, and every one ships with its own write-up, tests and lessons learned.</p>
+            <p class="reveal">I'm <span translate="no">Yusuf Serhat Tümtürk</span>, an Information Systems and Technologies student at Sivas Cumhuriyet University, based in Ankara. I learn by building: I pick a MITRE ATT&amp;CK technique, reproduce it end to end in an isolated lab, then write the detection that catches it — and measure how well it works.</p>
+            <p class="reveal" style="--d:.1s">Attack → detect → measure → harden. My labs mix Bash, Go and Python, with auditd and Sigma on the defensive side, and every one ships with its own write-up, tests and lessons learned. I only practise on authorised labs and training platforms.</p>
+            <dl class="about__facts reveal" style="--d:.2s">
+              <div><dt class="label">Education</dt><dd>Information Systems &amp; Technologies — <span translate="no">Sivas Cumhuriyet University</span></dd></div>
+              <div><dt class="label">Based in</dt><dd>Ankara, Türkiye</dd></div>
+              <div><dt class="label">Focus</dt><dd>Purple teaming · Detection engineering</dd></div>
+            </dl>
           </div>
         </div>
 
         <div class="domains">
           <article class="card domain reveal">
-            <span class="label domain__n">i.</span>
+            <span class="label domain__n" translate="no">i.</span>
             <h3>Offensive <em>Security</em></h3>
             <p>Reconnaissance, active scanning and Linux privilege escalation — reproduced in isolated labs on Kali Linux. Web application security fundamentals.</p>
             <ul class="tags"><li>Kali Linux</li><li>Nmap</li><li>GTFOBins</li></ul>
           </article>
           <article class="card domain reveal" style="--d:.1s">
-            <span class="label domain__n">ii.</span>
+            <span class="label domain__n" translate="no">ii.</span>
             <h3>Detection <em>Engineering</em></h3>
             <p>Turning attacks into alerts: auditd rules, Sigma signatures, sliding-window and signature-based detectors — measured with precision/recall.</p>
             <ul class="tags"><li>auditd</li><li>Sigma</li><li>Python</li></ul>
           </article>
           <article class="card domain reveal" style="--d:.2s">
-            <span class="label domain__n">iii.</span>
+            <span class="label domain__n" translate="no">iii.</span>
             <h3>Purple <em>Teaming</em></h3>
             <p>Each lab pairs a red-team tool with a blue-team detector and maps every module to a MITRE ATT&amp;CK technique or sub-technique.</p>
             <ul class="tags"><li>MITRE ATT&amp;CK</li><li>Go</li><li>Bash</li></ul>
@@ -162,13 +168,13 @@
     <section id="stats" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal">II // Credentials</span>
+          <span class="section-head__num label reveal"><span translate="no">II //</span> Credentials</span>
           <h2 data-words>Proof of <em>work</em>, verified.</h2>
         </header>
 
         <div class="stats" id="statsGrid"><!-- rendered by app.js --></div>
 
-        <h3 class="sub-head label reveal">Verified credentials — {<span id="certCount">0</span>}</h3>
+        <h3 class="sub-head label reveal">Verified credentials — <span translate="no">{<span id="certCount">0</span>}</span></h3>
         <div class="certs" id="certsGrid"><!-- rendered by app.js --></div>
       </div>
     </section>
@@ -177,7 +183,7 @@
     <section id="projects" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal">III // Field Logs</span>
+          <span class="section-head__num label reveal"><span translate="no">III //</span> Field Logs</span>
           <h2 data-words>Labs, write-ups &amp; <em>field notes</em>.</h2>
         </header>
 
@@ -191,7 +197,7 @@
     <section id="contact" class="scene">
       <div class="scene__inner">
         <header class="section-head">
-          <span class="section-head__num label reveal">IV // Secure Channel</span>
+          <span class="section-head__num label reveal"><span translate="no">IV //</span> Secure Channel</span>
           <h2 data-words>Open a <em>secure channel</em>.</h2>
         </header>
 
@@ -229,7 +235,7 @@
     </section>
 
     <footer class="footer">
-      <p class="footer__sign">Yusuf Serhat <em>Tümtürk</em></p>
+      <p class="footer__sign" translate="no">Yusuf Serhat <em>Tümtürk</em></p>
       <div class="footer__row label">
         <span>© <span id="year"></span> — All systems nominal</span>
         <span>Press <kbd><span class="mod-key">Ctrl</span>K</kbd> to navigate · <button class="link-btn" data-mode="terminal">Enter terminal</button></span>
@@ -242,14 +248,14 @@
     <div class="terminal__window">
       <div class="terminal__bar">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        <span class="terminal__title">guest@serhat: ~</span>
+        <span class="terminal__title" translate="no">guest@serhat: ~</span>
       </div>
       <div class="terminal__body" id="termOut" aria-live="polite" data-lenis-prevent></div>
-      <form class="terminal__prompt" id="termForm" autocomplete="off">
+      <form class="terminal__prompt" id="termForm" autocomplete="off" translate="no">
         <label for="termIn"><span class="t-user">guest@serhat</span>:<span class="t-path">~</span>$</label>
         <input id="termIn" type="text" spellcheck="false" autocapitalize="off" aria-label="Terminal command" />
       </form>
-      <div class="terminal__chips" id="termChips"></div>
+      <div class="terminal__chips" id="termChips" translate="no"></div>
     </div>
   </section>
 
@@ -270,7 +276,7 @@
   <div class="overlay reader" id="reader" hidden data-lenis-prevent>
     <article class="reader__doc" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
       <div class="reader__top">
-        <span class="reader__crumb" id="readerCrumb"></span>
+        <span class="reader__crumb" id="readerCrumb" translate="no"></span>
         <button class="icon-btn" id="readerClose" aria-label="Close reader">
           <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>

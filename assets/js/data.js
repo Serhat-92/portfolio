@@ -8,6 +8,7 @@ window.SITE = {
   fullName: "Yusuf Serhat Tümtürk",
   role: "Cybersecurity Specialist & Security Researcher",
   location: "Ankara, TR",
+  education: { degree: "Information Systems and Technologies", school: "Sivas Cumhuriyet University", status: "Student" },
   email: "2025481015@cumhuriyet.edu.tr",
   cv: "assets/cv.pdf",
   githubUser: "Serhat-92",                // used for live GitHub stats

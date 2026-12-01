@@ -523,3 +523,14 @@ body.mode-terminal.has-cursor, body.mode-terminal.has-cursor * { cursor: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .reveal, .wi, .ch { opacity: 1; transform: none; clip-path: none; }
 }
+
+/* about: facts + citation */
+.about__quote cite { display: block; margin-top: 22px; font-style: normal; color: var(--muted); }
+.about__facts { margin: 32px 0 0; border-top: var(--hw) solid var(--hair); }
+.about__facts > div { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 14px 0; border-bottom: var(--hw) solid var(--hair-soft); }
+.about__facts dd { margin: 0; color: var(--ink); font: 400 18px/1.35 var(--f-serif); }
+@media (max-width: 600px) { .about__facts > div { grid-template-columns: 1fr; gap: 4px; } }
+/* translated pages: headings are whole sentences again, no word masks */
+.is-translated .reveal { opacity: 1; transform: none; clip-path: none; }
+.nav__links a, .brand__name, .mode-switch__btn { white-space: nowrap; }
+@media (max-width: 1020px) { .nav__links { display: none; } }
