@@ -83,6 +83,7 @@
         rows: [["followers", String(g.followers || "—"), "ghFollowers"], ["focus", "Purple-team labs"]],
         extra: `<ul class="repo-list" id="ghRecent"></ul>`, url: g.url, user: S.githubUser }, .2);
 
+    const cc = $("#certCount"); if (cc) cc.textContent = String(S.certs.length).padStart(2, "0");
     $("#certsGrid").innerHTML = S.certs.map((c, i) => `
       <article class="card cert reveal" style="--d:${(i % 4) * .08}s">
         <div class="cert__badge"><span>${esc(c.code)}</span></div>
@@ -164,8 +165,10 @@
 
   /* ---------------- Reveal, counters, split ---------------- */
   function splitName() {
-    const h = $("[data-split]");
-    h.innerHTML = [...h.textContent].map((c, i) => `<span class="ch" style="transition-delay:${0.15 + i * 0.06}s">${esc(c)}</span>`).join("");
+    $$("[data-split]").forEach((h, k) => {
+      h.innerHTML = [...h.textContent].map((c, i) => `<span class="ch" style="transition-delay:${0.2 + k * 0.25 + i * 0.05}s">${esc(c)}</span>`).join("");
+    });
+    $$("[data-words]").forEach(splitWords);
   }
   function countUp(el) {
     const end = +el.dataset.count; const dur = 1600; const t0 = performance.now();
@@ -184,7 +187,7 @@
         io.unobserve(el);
       });
     }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
-    $$(".reveal").forEach((el) => io.observe(el));
+    $$(".reveal, [data-words]").forEach((el) => io.observe(el));
   }
 
   /* ---------------- Scrollytelling depth ---------------- */
@@ -204,78 +207,79 @@
       scenes.forEach((sc) => {
         const r = sc.getBoundingClientRect();
         if (r.top < vh * 0.45 && r.bottom > vh * 0.45) current = sc.id;
-        if (reduceMotion) return;
-        const inner = sc.firstElementChild;
-        const isHero = sc.id === "hero";
-        const enter = isHero ? 1 : clamp((vh - r.top) / (vh * 0.75), 0, 1);
-        const exit = clamp(1 - r.bottom / (vh * 0.55), 0, 1);
-        const e = 1 - Math.pow(1 - enter, 3);
-        const scale = 0.9 + 0.1 * e + 0.08 * exit;
-        const op = (0.15 + 0.85 * e) * (1 - exit);
-        const ty = (1 - e) * 60 - exit * 40;
-        inner.style.transform = (enter >= 1 && exit <= 0) ? "" : `translate3d(0,${ty}px,0) scale(${scale.toFixed(4)})`;
-        inner.style.opacity = op >= 0.999 ? "" : op.toFixed(3);
       });
       navLinks.forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === "#" + current));
       if (!reduceMotion) parallax.forEach((el) => (el.style.transform = `translate3d(0,${(y * +el.dataset.speed).toFixed(1)}px,0)`));
     });
   }
 
-  /* ---------------- Particle canvas (lightweight) ----------------
-     The mist is a static CSS layer (#mist). The canvas only draws a few dozen
-     tiny squares at half resolution, capped at 30 fps, and pauses whenever it
-     can't be seen (hidden tab, overlay open, terminal mode). If the device
-     still can't keep up, it switches the whole page to lite mode. */
+  /* ---------------- Weighted smooth scroll (Lenis) ---------------- */
+  const scroller = (() => {
+    let lenis = null, raf = null;
+    const usable = () => window.Lenis && !reduceMotion && finePointer && store.get("perf") !== "lite";
+    function tick(t) { lenis.raf(t); raf = requestAnimationFrame(tick); }
+    function enable() {
+      if (lenis || !usable()) return;
+      lenis = new Lenis({ lerp: 0.075, wheelMultiplier: 0.95, smoothWheel: true });
+      raf = requestAnimationFrame(tick);
+    }
+    function disable() { if (!lenis) return; cancelAnimationFrame(raf); lenis.destroy(); lenis = null; }
+    return {
+      enable, disable,
+      start() { lenis?.start(); }, stop() { lenis?.stop(); },
+      to(target, opts = {}) {
+        if (lenis) lenis.scrollTo(target, { duration: 1.6, easing: (x) => 1 - Math.pow(1 - x, 4), ...opts });
+        else (typeof target === "number" ? scrollTo({ top: target, behavior: opts.immediate || reduceMotion ? "auto" : "smooth" }) : target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }));
+      },
+    };
+  })();
+
+  /* ---------------- Word splitting for mask reveals ---------------- */
+  function splitWords(root) {
+    let i = 0;
+    const walk = (node) => {
+      [...node.childNodes].forEach((n) => {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(" ")); return; }
+            const w = document.createElement("span"); w.className = "w";
+            const wi = document.createElement("span"); wi.className = "wi"; wi.style.setProperty("--i", i++); wi.textContent = part;
+            w.appendChild(wi); frag.appendChild(w);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1 && !n.classList.contains("w")) walk(n);
+      });
+    };
+    walk(root);
+  }
+
+  /* ---------------- Ambient layer + weighted scroll ----------------
+     A single fixed radial glow eases toward the cursor (transform only, so it is
+     composited — no repaint). The loop sleeps as soon as the glow settles.
+     Lenis gives the page an inertia-based wheel scroll. Both turn off in lite mode,
+     with reduced motion, in terminal mode, and while an overlay is open. */
   const fog = (() => {
-    const cv = $("#fog"), ctx = cv.getContext("2d", { alpha: true });
-    const SCALE = 0.5, FPS_MS = 1000 / 30;
-    let w, h, lastW, lastH, parts = [], raf = null, mx = 0.5, my = 0.5, lastT = 0, paused = 0;
-    let probe = { n: 0, slow: 0 }, lite = false;
-    function resize() {
-      lastW = innerWidth; lastH = innerHeight;
-      w = cv.width = Math.max(1, Math.round(innerWidth * SCALE)); h = cv.height = Math.max(1, Math.round(innerHeight * SCALE));
-      const n = Math.round(clamp((innerWidth * innerHeight) / 30000, 20, 60));
-      parts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, z: Math.random() * 0.8 + 0.2, vx: (Math.random() - .5) * .08, vy: -Math.random() * .14 - .03, red: Math.random() < 0.12 }));
+    const glow = $(".glow");
+    let tx = innerWidth * 0.65, ty = innerHeight * 0.3, gx = tx, gy = ty, running = false, paused = 0, lite = false;
+    function loop() {
+      gx += (tx - gx) * 0.06; gy += (ty - gy) * 0.06;
+      glow.style.transform = `translate3d(${gx.toFixed(1)}px,${gy.toFixed(1)}px,0)`;
+      if (!lite && !paused && Math.abs(tx - gx) + Math.abs(ty - gy) > 0.5) requestAnimationFrame(loop); else running = false;
     }
-    function draw() {
-      ctx.clearRect(0, 0, w, h);
-      const sy = scrollY * 0.15 * SCALE, ox = (mx - .5) * 15, oy = (my - .5) * 15;
-      for (const p of parts) {
-        p.x += p.vx; p.y += p.vy * p.z;
-        if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
-        if (p.x < -4) p.x = w + 4; else if (p.x > w + 4) p.x = -4;
-        let y = (p.y - sy * p.z + oy * p.z) % h; if (y < 0) y += h;
-        const s = p.z * 1.4;
-        ctx.fillStyle = p.red ? `rgba(220,20,60,${0.4 * p.z})` : `rgba(228,228,231,${0.3 * p.z})`;
-        ctx.fillRect(p.x + ox * p.z, y, s, s);
-      }
-    }
-    function frame(t) {
-      raf = requestAnimationFrame(frame);
-      const dt = t - lastT;
-      if (dt < FPS_MS) return;
-      // adaptive: if the page is struggling (long gaps between frames while visible), go lite
-      if (lastT && probe.n < 90) { probe.n++; if (dt > 70) probe.slow++; if (probe.n === 90 && probe.slow > 30) enableLite(true); }
-      lastT = t;
-      if (lastW !== innerWidth || lastH !== innerHeight) resize();
-      draw();
-    }
-    // auto-detected lite is per visit; a manual choice (palette) is remembered
-    function enableLite(auto) { lite = true; stop(); document.body.classList.add("perf-lite"); if (!auto) store.set("perf", "lite"); }
-    function canRun() { return !raf && !lite && !paused && !reduceMotion && !document.hidden && !document.body.classList.contains("mode-terminal"); }
-    function start() { if (canRun()) { lastT = 0; raf = requestAnimationFrame(frame); } }
-    function stop() { cancelAnimationFrame(raf); raf = null; }
-    function pause() { paused++; stop(); }
-    function resume() { paused = Math.max(0, paused - 1); start(); }
-    addEventListener("resize", () => { if (!raf) resize(); });
-    addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; }, { passive: true });
-    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-    resize();
-    // weak hardware or user preference → lite from the start
+    const wake = () => { if (!running && !lite && !paused && !reduceMotion) { running = true; requestAnimationFrame(loop); } };
+    if (finePointer) addEventListener("pointermove", (e) => { tx = e.clientX; ty = e.clientY; wake(); }, { passive: true });
+    glow.style.transform = `translate3d(${gx}px,${gy}px,0)`;
     const weak = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2 || navigator.connection?.saveData;
     if (store.get("perf") === "lite" || weak) { lite = true; document.body.classList.add("perf-lite"); }
-    else if (reduceMotion) draw();
-    return { start, stop, pause, resume, get lite() { return lite; }, enableLite, disableLite() { lite = false; store.set("perf", ""); document.body.classList.remove("perf-lite"); probe = { n: 90, slow: 0 }; start(); } };
+    function enableLite(auto) { lite = true; document.body.classList.add("perf-lite"); scroller.disable(); if (!auto) store.set("perf", "lite"); }
+    function disableLite() { lite = false; store.set("perf", ""); document.body.classList.remove("perf-lite"); scroller.enable(); }
+    return {
+      start() { scroller.start(); }, stop() { scroller.stop(); },
+      pause() { paused++; scroller.stop(); }, resume() { paused = Math.max(0, paused - 1); if (!paused) scroller.start(); },
+      get lite() { return lite; }, enableLite, disableLite,
+    };
   })();
 
   /* ---------------- Cursor + card spotlight ---------------- */
@@ -359,7 +363,7 @@
     $$(".mode-switch__btn").forEach((b) => { const on = b.dataset.mode === m; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
     store.set("mode", m);
     if (term) { fog.stop(); terminal.boot(); scrollTo(0, 0); if (finePointer) $("#termIn").focus(); }
-    else { fog.start(); onScroll(); if (!silent) scrollTo(0, 0); }
+    else { fog.start(); onScroll(); if (!silent) scroller.to(0, { immediate: true }); }
   }
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
 
@@ -552,14 +556,14 @@
   const palette = (() => {
     const el = $("#palette"), inp = $("#paletteIn"), list = $("#paletteList");
     let items = [], filtered = [], idx = 0, lastFocus;
-    const go = (id) => () => { if (mode !== "visual") setMode("visual", { silent: true }); requestAnimationFrame(() => document.getElementById(id).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" })); };
+    const go = (id) => () => { if (mode !== "visual") setMode("visual", { silent: true }); requestAnimationFrame(() => scroller.to(document.getElementById(id))); };
     function build() {
       items = [
         { g: "Navigate", label: "Home", icon: ICON.hash, run: go("hero"), hint: "#hero" },
-        { g: "Navigate", label: "About & Philosophy", icon: ICON.hash, run: go("about"), hint: "#about" },
-        { g: "Navigate", label: "Live Stats & Certifications", icon: ICON.hash, run: go("stats"), hint: "#stats" },
-        { g: "Navigate", label: "Projects & Write-Ups", icon: ICON.hash, run: go("projects"), hint: "#projects" },
-        { g: "Navigate", label: "Secure Contact", icon: ICON.hash, run: go("contact"), hint: "#contact" },
+        { g: "Navigate", label: "I — Doctrine", icon: ICON.hash, run: go("about"), hint: "#about" },
+        { g: "Navigate", label: "II — Credentials", icon: ICON.hash, run: go("stats"), hint: "#stats" },
+        { g: "Navigate", label: "III — Field Logs", icon: ICON.hash, run: go("projects"), hint: "#projects" },
+        { g: "Navigate", label: "IV — Secure Channel", icon: ICON.hash, run: go("contact"), hint: "#contact" },
         ...S.projects.filter((p) => p.body).map((p) => ({ g: "Case studies", label: p.title, icon: ICON.writeup, run: () => reader.open(p.id), hint: p.meta })),
         ...(window.CTF ? window.CTF.list().map((w) => ({ g: "CTF write-ups", label: `${w.room} — ${w.platform}`, icon: ICON.writeup, run: () => window.CTF.open(w.slug), hint: w.difficulty })) : []),
         ...(S.pgp ? [{ g: "Actions", label: "Copy PGP public key", icon: ICON.key, run: copyPGP }] : []),
@@ -608,7 +612,7 @@
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-nav]"); if (!a) return;
     const t = document.querySelector(a.getAttribute("href")); if (!t) return;
-    e.preventDefault(); t.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    e.preventDefault(); scroller.to(t);
     history.replaceState(null, "", a.getAttribute("href"));
   });
 
@@ -635,7 +639,8 @@
   addEventListener("resize", onScroll);
   const qMode = new URLSearchParams(location.search).get("mode");
   const startMode = qMode === "terminal" || qMode === "visual" ? qMode : store.get("mode") === "terminal" ? "terminal" : "visual";
+  scroller.enable();
   setMode(startMode, { silent: true });
-  requestAnimationFrame(() => $$("#hero .reveal, #hero [data-split]").forEach((el) => el.classList.add("is-in")));
+  requestAnimationFrame(() => setTimeout(() => $$("#hero .reveal, #hero [data-split], #hero [data-words]").forEach((el) => el.classList.add("is-in")), 120));
   fetchGitHub();
 })();
